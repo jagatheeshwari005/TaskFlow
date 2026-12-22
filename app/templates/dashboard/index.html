@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard · TaskFlow{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Hello, {{ user.username }}</h1>
+        <p class="text-muted mb-0">Authentication is active. Your private workspace is ready.</p>
+    </div>
+    <span class="badge text-bg-success px-3 py-2 rounded-pill">
+        <i class="bi bi-shield-check me-1"></i> Module 1 Complete
+    </span>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100 stat-card">
+            <div class="card-body">
+                <div class="stat-label">Account Username</div>
+                <div class="stat-value">{{ user.username }}</div>
+                <div class="text-muted small mt-1">Unique user ID: #{{ user.id }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100 stat-card">
+            <div class="card-body">
+                <div class="stat-label">Registered Email</div>
+                <div class="stat-value fs-6 text-break">{{ user.email }}</div>
+                <div class="text-muted small mt-1">Stored normalized in lowercase</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100 stat-card">
+            <div class="card-body">
+                <div class="stat-label">Member Since</div>
+                <div class="stat-value fs-5">{{ user.created_at.strftime('%b %d, %Y') }}</div>
+                <div class="text-muted small mt-1">Session-based auth active</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+        <h2 class="h5 fw-bold mb-3">Build Roadmap</h2>
+        <p class="text-muted small mb-3">
+            We are building TaskFlow one module at a time. Here is what comes next:
+        </p>
+        <div class="list-group list-group-flush">
+            <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-check-circle-fill text-success me-2"></i>Module 1: Authentication &amp; Project Setup</span>
+                <span class="badge text-bg-success">Active</span>
+            </div>
+            <div class="list-group-item px-0 d-flex justify-content-between align-items-center text-muted">
+                <span><i class="bi bi-circle me-2"></i>Module 2: Task Management (Add, Edit, Delete, Status)</span>
+                <span class="badge text-bg-light text-muted">Next</span>
+            </div>
+            <div class="list-group-item px-0 d-flex justify-content-between align-items-center text-muted">
+                <span><i class="bi bi-circle me-2"></i>Module 3: Automatic Priority Calculation</span>
+                <span class="badge text-bg-light text-muted">Planned</span>
+            </div>
+            <div class="list-group-item px-0 d-flex justify-content-between align-items-center text-muted">
+                <span><i class="bi bi-circle me-2"></i>Module 4: "What Should I Do Now?" Recommendation</span>
+                <span class="badge text-bg-light text-muted">Planned</span>
+            </div>
+            <div class="list-group-item px-0 d-flex justify-content-between align-items-center text-muted">
+                <span><i class="bi bi-circle me-2"></i>Module 5: Focus Mode &amp; Work Sessions</span>
+                <span class="badge text-bg-light text-muted">Planned</span>
+            </div>
+            <div class="list-group-item px-0 d-flex justify-content-between align-items-center text-muted">
+                <span><i class="bi bi-circle me-2"></i>Module 6: In-App &amp; Browser Notifications</span>
+                <span class="badge text-bg-light text-muted">Planned</span>
+            </div>
+            <div class="list-group-item px-0 d-flex justify-content-between align-items-center text-muted">
+                <span><i class="bi bi-circle me-2"></i>Module 7: Analytics with Chart.js</span>
+                <span class="badge text-bg-light text-muted">Planned</span>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

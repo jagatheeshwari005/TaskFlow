@@ -1,0 +1,227 @@
+:root {
+    --tf-primary: #2563eb;
+    --tf-primary-soft: #eff6ff;
+    --tf-bg: #f4f6fb;
+    --tf-surface: #ffffff;
+    --tf-border: #e5e7eb;
+    --tf-text: #111827;
+    --tf-muted: #6b7280;
+    --tf-sidebar-width: 260px;
+}
+
+body {
+    background-color: var(--tf-bg);
+    color: var(--tf-text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    min-height: 100vh;
+}
+
+/* Brand styling */
+.brand-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--tf-primary);
+    color: #fff;
+    font-size: 1.15rem;
+}
+
+.brand-text {
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--tf-text);
+}
+
+/* Authentication pages */
+.auth-wrapper {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+}
+
+.auth-container {
+    width: 100%;
+    max-width: 440px;
+}
+
+.auth-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    margin-bottom: 0.35rem;
+}
+
+.auth-card {
+    border-radius: 14px;
+}
+
+/* Authenticated app shell */
+.app-shell {
+    display: flex;
+    min-height: 100vh;
+}
+
+.app-sidebar {
+    width: var(--tf-sidebar-width);
+    background: var(--tf-surface);
+    border-right: 1px solid var(--tf-border);
+    display: flex;
+    flex-direction: column;
+    padding: 1.25rem 1rem;
+    flex-shrink: 0;
+}
+
+.sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0 0.5rem 1.25rem;
+    border-bottom: 1px solid var(--tf-border);
+    margin-bottom: 1rem;
+}
+
+.sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    flex-grow: 1;
+}
+
+.nav-section-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--tf-muted);
+    padding: 1rem 0.75rem 0.35rem;
+}
+
+.nav-item {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.6rem 0.75rem;
+    border-radius: 9px;
+    color: #374151;
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 0.94rem;
+}
+
+.nav-item.active {
+    background: var(--tf-primary-soft);
+    color: var(--tf-primary);
+}
+
+.nav-item.disabled {
+    color: #9ca3af;
+    cursor: default;
+}
+
+.sidebar-footer {
+    border-top: 1px solid var(--tf-border);
+    padding-top: 1rem;
+    margin-top: 1rem;
+}
+
+.user-chip {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.user-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--tf-primary-soft);
+    color: var(--tf-primary);
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.user-meta {
+    min-width: 0;
+}
+
+.user-name {
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.user-email {
+    font-size: 0.76rem;
+    color: var(--tf-muted);
+}
+
+.app-main {
+    flex-grow: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.app-topbar {
+    background: var(--tf-surface);
+    border-bottom: 1px solid var(--tf-border);
+    padding: 0.75rem 1rem;
+    display: flex;
+    align-items: center;
+}
+
+.app-content {
+    padding: 1.75rem;
+    max-width: 1200px;
+    width: 100%;
+}
+
+/* Dashboard cards */
+.stat-card {
+    border-radius: 12px;
+}
+
+.stat-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--tf-muted);
+    margin-bottom: 0.35rem;
+}
+
+.stat-value {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--tf-text);
+}
+
+/* Responsive mobile sidebar */
+@media (max-width: 991.98px) {
+    .app-sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        z-index: 1040;
+        transform: translateX(-100%);
+        transition: transform 0.2s ease-in-out;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+    }
+
+    .app-sidebar.open {
+        transform: translateX(0);
+    }
+
+    .app-content {
+        padding: 1.25rem 1rem;
+    }
+}

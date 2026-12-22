@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Create Account · TaskFlow{% endblock %}
+
+{% block auth_content %}
+<div class="card border-0 shadow-sm auth-card">
+    <div class="card-body p-4">
+        <h1 class="h4 fw-bold mb-1">Create your account</h1>
+        <p class="text-muted small mb-4">Your tasks and sessions remain private to your account.</p>
+
+        <form method="POST" action="{{ url_for('auth.register') }}" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="mb-3">
+                <label for="username" class="form-label fw-medium">Username</label>
+                <input
+                    type="text"
+                    class="form-control"
+                    id="username"
+                    name="username"
+                    value="{{ username|default('') }}"
+                    placeholder="e.g. alex_dev"
+                    autocomplete="username"
+                    required
+                    autofocus
+                >
+                <div class="form-text">3–50 characters: letters, numbers, underscores, or hyphens.</div>
+            </div>
+
+            <div class="mb-3">
+                <label for="email" class="form-label fw-medium">Email address</label>
+                <input
+                    type="email"
+                    class="form-control"
+                    id="email"
+                    name="email"
+                    value="{{ email|default('') }}"
+                    placeholder="you@example.com"
+                    autocomplete="email"
+                    required
+                >
+            </div>
+
+            <div class="mb-3">
+                <label for="password" class="form-label fw-medium">Password</label>
+                <div class="input-group">
+                    <input
+                        type="password"
+                        class="form-control"
+                        id="password"
+                        name="password"
+                        placeholder="At least 8 characters"
+                        autocomplete="new-password"
+                        required
+                    >
+                    <button class="btn btn-outline-secondary" type="button" data-toggle-password="password" aria-label="Show password">
+                        <i class="bi bi-eye"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label for="confirm_password" class="form-label fw-medium">Confirm Password</label>
+                <input
+                    type="password"
+                    class="form-control"
+                    id="confirm_password"
+                    name="confirm_password"
+                    placeholder="Repeat your password"
+                    autocomplete="new-password"
+                    required
+                >
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 fw-medium">
+                Create Account
+            </button>
+        </form>
+    </div>
+</div>
+
+<p class="text-center text-muted small mt-3 mb-0">
+    Already have an account?
+    <a href="{{ url_for('auth.login') }}" class="fw-medium text-decoration-none">Log in</a>
+</p>
+{% endblock %}

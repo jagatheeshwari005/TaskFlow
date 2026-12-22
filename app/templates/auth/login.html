@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Log In · TaskFlow{% endblock %}
+
+{% block auth_content %}
+<div class="card border-0 shadow-sm auth-card">
+    <div class="card-body p-4">
+        <h1 class="h4 fw-bold mb-1">Welcome back</h1>
+        <p class="text-muted small mb-4">Log in to manage your personal tasks and priorities.</p>
+
+        <form method="POST" action="{{ url_for('auth.login', next=request.args.get('next')) }}" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="mb-3">
+                <label for="identifier" class="form-label fw-medium">Email or Username</label>
+                <input
+                    type="text"
+                    class="form-control"
+                    id="identifier"
+                    name="identifier"
+                    value="{{ identifier|default('') }}"
+                    placeholder="you@example.com"
+                    autocomplete="username"
+                    required
+                    autofocus
+                >
+            </div>
+
+            <div class="mb-3">
+                <label for="password" class="form-label fw-medium">Password</label>
+                <div class="input-group">
+                    <input
+                        type="password"
+                        class="form-control"
+                        id="password"
+                        name="password"
+                        placeholder="Enter your password"
+                        autocomplete="current-password"
+                        required
+                    >
+                    <button class="btn btn-outline-secondary" type="button" data-toggle-password="password" aria-label="Show password">
+                        <i class="bi bi-eye"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="mb-4 form-check">
+                <input type="checkbox" class="form-check-input" id="remember" name="remember">
+                <label class="form-check-label small" for="remember">Keep me signed in for 7 days</label>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 fw-medium">
+                Log In
+            </button>
+        </form>
+    </div>
+</div>
+
+<p class="text-center text-muted small mt-3 mb-0">
+    Don't have an account yet?
+    <a href="{{ url_for('auth.register') }}" class="fw-medium text-decoration-none">Create one</a>
+</p>
+{% endblock %}
