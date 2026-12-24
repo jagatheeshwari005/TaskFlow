@@ -168,14 +168,15 @@ def test_filter_tasks_including_overdue_and_empty_filter(client, app):
             "in_progress": 1,
             "completed": 1,
             "overdue": 1,  # Completed past task must NOT count as overdue
+            "high_priority": 1,  # Only Late Task is active High priority
         }
 
-        overdue_tasks, active_filter = list_tasks_for_user(user_id, "overdue")
+        overdue_tasks, active_filter, _ = list_tasks_for_user(user_id, "overdue")
         assert active_filter == "overdue"
         assert [t.title for t in overdue_tasks] == ["Late Task"]
 
         # Unknown filter falls back safely to 'all'
-        _, fallback_filter = list_tasks_for_user(user_id, "bogus")
+        _, fallback_filter, _ = list_tasks_for_user(user_id, "bogus")
         assert fallback_filter == "all"
 
     # HTTP checks for filter pills and overdue badge

@@ -315,6 +315,61 @@ body {
     color: #075985;
 }
 
+/* Module 3: Priority engine badges & controls */
+.badge-priority-high {
+    background-color: #dc2626;
+    color: #ffffff;
+}
+
+.badge-priority-medium {
+    background-color: #d97706;
+    color: #ffffff;
+}
+
+.badge-priority-low {
+    background-color: #0284c7;
+    color: #ffffff;
+}
+
+.override-chip {
+    font-size: 0.68rem;
+    font-weight: 500;
+}
+
+.priority-reason {
+    color: #4b5563;
+    max-width: 380px;
+    line-height: 1.35;
+}
+
+.priority-select {
+    font-size: 0.78rem;
+    padding-top: 0.15rem;
+    padding-bottom: 0.15rem;
+    min-width: 112px;
+}
+
+.priority-override-form {
+    max-width: 185px;
+}
+
+.priority-summary-card {
+    background: #f8fafc;
+    border: 1px solid var(--tf-border) !important;
+}
+
+.x-small {
+    font-size: 0.76rem;
+}
+
+.task-col-main {
+    min-width: 240px;
+}
+
+.task-col-priority {
+    min-width: 190px;
+}
+
 .empty-icon {
     width: 60px;
     height: 60px;

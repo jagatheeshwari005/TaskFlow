@@ -1,10 +1,18 @@
-"""Business logic for Task CRUD operations, validation, and filtering."""
+"""Business logic for Task CRUD operations, validation, filtering, and priority sync."""
 
 from datetime import datetime
 from typing import Any, Mapping, Optional
 
 from app.extensions import db
 from app.models.task import IMPORTANCE_LEVELS, TASK_STATUSES, Task
+from app.services.priority_service import (
+    PriorityResult,
+    apply_priority_to_task,
+    calculate_task_priority,
+    get_effective_priority,
+    normalize_priority_override,
+    priority_sort_key,
+)
 
 VALID_FILTERS = ("all", "pending", "in_progress", "completed", "overdue")
 MAX_TITLE_LENGTH = 120
@@ -28,7 +36,9 @@ def parse_deadline(raw_value: str) -> tuple[Optional[datetime], Optional[str]]:
     return None, "Please enter a valid deadline date and time."
 
 
-def validate_task_data(form_data: Mapping[str, Any]) -> tuple[dict[str, Any], list[str], dict[str, str]]:
+def validate_task_data(
+    form_data: Mapping[str, Any],
+) -> tuple[dict[str, Any], list[str], dict[str, str]]:
     """Validate and clean incoming task form fields.
 
     Returns:
@@ -45,6 +55,7 @@ def validate_task_data(form_data: Mapping[str, Any]) -> tuple[dict[str, Any], li
     importance = (form_data.get("importance") or "Medium").strip()
     duration_raw = (form_data.get("estimated_duration") or "").strip()
     status = (form_data.get("status") or "Pending").strip()
+    override_raw = (form_data.get("manual_priority_override") or "").strip()
 
     form_values = {
         "title": title,
@@ -54,6 +65,7 @@ def validate_task_data(form_data: Mapping[str, Any]) -> tuple[dict[str, Any], li
         "importance": importance,
         "estimated_duration": duration_raw,
         "status": status,
+        "manual_priority_override": override_raw,
     }
 
     if not title:
@@ -93,6 +105,10 @@ def validate_task_data(form_data: Mapping[str, Any]) -> tuple[dict[str, Any], li
     if status not in TASK_STATUSES:
         errors.append("Status must be Pending, In Progress, or Completed.")
 
+    manual_override, override_error = normalize_priority_override(override_raw)
+    if override_error:
+        errors.append(override_error)
+
     cleaned_data = {
         "title": title,
         "description": description,
@@ -101,6 +117,7 @@ def validate_task_data(form_data: Mapping[str, Any]) -> tuple[dict[str, Any], li
         "importance": importance,
         "estimated_duration": estimated_duration,
         "status": status,
+        "manual_priority_override": manual_override,
     }
     return cleaned_data, errors, form_values
 
@@ -111,8 +128,36 @@ def normalize_filter(raw_filter: str) -> str:
     return key if key in VALID_FILTERS else "all"
 
 
-def list_tasks_for_user(user_id: int, status_filter: str = "all") -> tuple[list[Task], str]:
-    """Fetch only the specified user's tasks, filtered and sorted by deadline."""
+def sync_priorities_for_tasks(
+    tasks: list[Task], now: Optional[datetime] = None
+) -> dict[int, PriorityResult]:
+    """Recalculate priority for each task so time-based urgency stays fresh.
+
+    Commits only if any stored suggested_priority or priority_score changed.
+    Returns a mapping of task.id -> PriorityResult (including live explanation).
+    """
+    results: dict[int, PriorityResult] = {}
+    changed = False
+
+    for task in tasks:
+        old_suggested = task.suggested_priority
+        old_score = task.priority_score
+        result = apply_priority_to_task(task, now=now)
+        results[task.id] = result
+
+        if task.suggested_priority != old_suggested or task.priority_score != old_score:
+            changed = True
+
+    if changed:
+        db.session.commit()
+
+    return results
+
+
+def list_tasks_for_user(
+    user_id: int, status_filter: str = "all"
+) -> tuple[list[Task], str, dict[int, PriorityResult]]:
+    """Fetch only the specified user's tasks, refresh priorities, and sort by priority."""
     active_filter = normalize_filter(status_filter)
     query = db.session.query(Task).filter(Task.user_id == user_id)
 
@@ -130,30 +175,33 @@ def list_tasks_for_user(user_id: int, status_filter: str = "all") -> tuple[list[
             Task.status != "Completed",
         )
 
-    # Tasks with deadlines appear first (earliest deadline on top), then undated tasks.
-    tasks = query.order_by(
-        Task.deadline.is_(None),
-        Task.deadline.asc(),
-        Task.created_at.desc(),
-    ).all()
-    return tasks, active_filter
+    tasks = query.all()
+    priority_map = sync_priorities_for_tasks(tasks)
+    tasks.sort(key=priority_sort_key)
+    return tasks, active_filter, priority_map
 
 
 def get_task_counts(user_id: int) -> dict[str, int]:
-    """Return basic per-filter counts for the logged-in user's task list."""
+    """Return basic per-filter counts (plus active High priority) for the user."""
     now = datetime.now()
-    base = db.session.query(Task).filter(Task.user_id == user_id)
+    user_tasks = db.session.query(Task).filter(Task.user_id == user_id).all()
+    sync_priorities_for_tasks(user_tasks, now=now)
 
     return {
-        "all": base.count(),
-        "pending": base.filter(Task.status == "Pending").count(),
-        "in_progress": base.filter(Task.status == "In Progress").count(),
-        "completed": base.filter(Task.status == "Completed").count(),
-        "overdue": base.filter(
-            Task.deadline.is_not(None),
-            Task.deadline < now,
-            Task.status != "Completed",
-        ).count(),
+        "all": len(user_tasks),
+        "pending": sum(1 for t in user_tasks if t.status == "Pending"),
+        "in_progress": sum(1 for t in user_tasks if t.status == "In Progress"),
+        "completed": sum(1 for t in user_tasks if t.status == "Completed"),
+        "overdue": sum(
+            1
+            for t in user_tasks
+            if t.deadline is not None and t.deadline < now and t.status != "Completed"
+        ),
+        "high_priority": sum(
+            1
+            for t in user_tasks
+            if t.status != "Completed" and get_effective_priority(t) == "High"
+        ),
     }
 
 
@@ -169,12 +217,13 @@ def get_user_task(user_id: int, task_id: int) -> Optional[Task]:
 def create_task(
     user_id: int, form_data: Mapping[str, Any]
 ) -> tuple[Optional[Task], list[str], dict[str, str]]:
-    """Validate input and create a new task owned by user_id."""
+    """Validate input, calculate suggested priority, and save a new task."""
     cleaned, errors, form_values = validate_task_data(form_data)
     if errors:
         return None, errors, form_values
 
     task = Task(user_id=user_id, **cleaned)
+    apply_priority_to_task(task)
     db.session.add(task)
     db.session.commit()
     return task, [], form_values
@@ -183,7 +232,7 @@ def create_task(
 def update_task(
     task: Task, form_data: Mapping[str, Any]
 ) -> tuple[Optional[Task], list[str], dict[str, str]]:
-    """Validate input and update an existing Task object."""
+    """Validate input, update fields, and recalculate suggested priority."""
     cleaned, errors, form_values = validate_task_data(form_data)
     if errors:
         return None, errors, form_values
@@ -191,8 +240,32 @@ def update_task(
     for field, value in cleaned.items():
         setattr(task, field, value)
 
+    # Always recalculate suggestion from the updated task details.
+    apply_priority_to_task(task)
     db.session.commit()
     return task, [], form_values
+
+
+def set_task_priority_override(
+    task: Task, raw_override: Optional[str]
+) -> tuple[bool, Optional[str]]:
+    """Set a manual priority override or reset to automatic (None).
+
+    Never overwrites suggested_priority or priority_score.
+    """
+    cleaned_override, error = normalize_priority_override(raw_override)
+    if error:
+        return False, error
+
+    task.manual_priority_override = cleaned_override
+    apply_priority_to_task(task)
+    db.session.commit()
+    return True, None
+
+
+def get_task_priority_details(task: Task, now: Optional[datetime] = None) -> PriorityResult:
+    """Return fresh priority calculation details for a single Task."""
+    return calculate_task_priority(task, now=now)
 
 
 def delete_task(task: Task) -> None:
@@ -213,6 +286,7 @@ def task_to_form_values(task: Task) -> dict[str, str]:
             str(task.estimated_duration) if task.estimated_duration is not None else ""
         ),
         "status": task.status,
+        "manual_priority_override": task.manual_priority_override or "",
     }
 
 
@@ -226,4 +300,5 @@ def default_form_values() -> dict[str, str]:
         "importance": "Medium",
         "estimated_duration": "",
         "status": "Pending",
+        "manual_priority_override": "",
     }

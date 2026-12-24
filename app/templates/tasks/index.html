@@ -6,7 +6,9 @@
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
     <div>
         <h1 class="h3 fw-bold mb-1">My Tasks</h1>
-        <p class="text-muted mb-0">Organize, filter, and manage everything on your plate.</p>
+        <p class="text-muted mb-0">
+            Tasks are ordered automatically by active effective priority, score, and deadline.
+        </p>
     </div>
     <a href="{{ url_for('tasks.create') }}" class="btn btn-primary">
         <i class="bi bi-plus-lg me-1"></i> Add Task
@@ -42,7 +44,7 @@
             <thead>
                 <tr>
                     <th scope="col">Task</th>
-                    <th scope="col">Category</th>
+                    <th scope="col">Priority</th>
                     <th scope="col">Deadline</th>
                     <th scope="col">Importance</th>
                     <th scope="col">Est. Time</th>
@@ -52,26 +54,95 @@
             </thead>
             <tbody>
                 {% for task in tasks %}
+                {% set p = priority_map[task.id] %}
                 <tr class="{% if task.is_overdue %}task-row-overdue{% elif task.status == 'Completed' %}task-row-completed{% endif %}">
-                    <td>
-                        <div class="task-title {% if task.status == 'Completed' %}text-decoration-line-through text-muted{% endif %}">
-                            {{ task.title }}
+                    <td class="task-col-main">
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <span class="task-title {% if task.status == 'Completed' %}text-decoration-line-through text-muted{% endif %}">
+                                {{ task.title }}
+                            </span>
+                            <span class="badge rounded-pill text-bg-light border category-badge">
+                                {{ task.category }}
+                            </span>
                         </div>
                         {% if task.description %}
                             <div class="task-desc text-muted small text-truncate">
                                 {{ task.description }}
                             </div>
                         {% endif %}
+                        <div class="priority-reason small mt-1">
+                            <i class="bi bi-info-circle me-1"></i>{{ p.explanation }}
+                        </div>
                     </td>
-                    <td>
-                        <span class="badge rounded-pill text-bg-light border category-badge">
-                            {{ task.category }}
-                        </span>
+                    <td class="task-col-priority">
+                        {% if not p.is_active %}
+                            <span class="badge text-bg-light border text-muted">Inactive (Done)</span>
+                            <div class="text-muted x-small mt-1">Score: 0</div>
+                        {% else %}
+                            {% set eff = task.effective_priority %}
+                            <div class="d-flex flex-wrap align-items-center gap-1">
+                                {% if eff == 'High' %}
+                                    <span class="badge badge-priority-high">High</span>
+                                {% elif eff == 'Medium' %}
+                                    <span class="badge badge-priority-medium">Medium</span>
+                                {% else %}
+                                    <span class="badge badge-priority-low">Low</span>
+                                {% endif %}
+                                {% if task.is_priority_overridden %}
+                                    <span class="badge text-bg-dark override-chip">Override</span>
+                                {% endif %}
+                            </div>
+                            <div class="text-muted x-small mt-1">
+                                Suggested: <strong>{{ task.suggested_priority }}</strong> ({{ task.priority_score }} pts)
+                            </div>
+                            <form
+                                method="POST"
+                                action="{{ url_for('tasks.update_priority', task_id=task.id) }}"
+                                class="d-flex align-items-center gap-1 mt-2 priority-override-form"
+                            >
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="filter" value="{{ active_filter }}">
+                                <select
+                                    name="priority_override"
+                                    class="form-select form-select-sm priority-select"
+                                    aria-label="Override priority for {{ task.title }}"
+                                >
+                                    <option value="auto" {% if not task.is_priority_overridden %}selected{% endif %}>
+                                        Auto ({{ task.suggested_priority }})
+                                    </option>
+                                    {% for level in priority_levels %}
+                                        <option value="{{ level }}" {% if task.manual_priority_override == level %}selected{% endif %}>
+                                            {{ level }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                                <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2" title="Save priority preference">
+                                    Save
+                                </button>
+                            </form>
+                            {% if task.is_priority_overridden %}
+                                <form
+                                    method="POST"
+                                    action="{{ url_for('tasks.update_priority', task_id=task.id) }}"
+                                    class="mt-1"
+                                >
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="filter" value="{{ active_filter }}">
+                                    <input type="hidden" name="priority_override" value="auto">
+                                    <button type="submit" class="btn btn-link btn-sm p-0 x-small text-decoration-none">
+                                        Reset to automatic
+                                    </button>
+                                </form>
+                            {% endif %}
+                        {% endif %}
                     </td>
-                    <td>
+                    <td class="text-nowrap">
                         {% if task.deadline %}
                             <div class="small {% if task.is_overdue %}text-danger fw-semibold{% else %}text-body{% endif %}">
-                                {{ task.deadline.strftime('%b %d, %Y · %I:%M %p') }}
+                                {{ task.deadline.strftime('%b %d, %Y') }}
+                            </div>
+                            <div class="x-small text-muted">
+                                {{ task.deadline.strftime('%I:%M %p') }}
                             </div>
                             {% if task.is_overdue %}
                                 <span class="badge text-bg-danger mt-1">

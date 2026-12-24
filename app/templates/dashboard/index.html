@@ -23,9 +23,9 @@
         <a href="{{ url_for('tasks.list_tasks') }}" class="text-decoration-none">
             <div class="card border-0 shadow-sm h-100 stat-card">
                 <div class="card-body">
-                    <div class="stat-label">All Tasks</div>
-                    <div class="stat-value">{{ counts.all }}</div>
-                    <div class="text-muted small mt-1">Total in your workspace</div>
+                    <div class="stat-label">Active High Priority</div>
+                    <div class="stat-value {% if counts.high_priority > 0 %}text-danger{% endif %}">{{ counts.high_priority }}</div>
+                    <div class="text-muted small mt-1">Effective priority: High</div>
                 </div>
             </div>
         </a>
@@ -80,13 +80,13 @@
                 <span><i class="bi bi-check-circle-fill text-success me-2"></i>Module 2: Task Management (Add, Edit, Delete, Filter)</span>
                 <span class="badge text-bg-success">Active</span>
             </div>
-            <div class="list-group-item px-0 d-flex justify-content-between align-items-center text-muted">
-                <span><i class="bi bi-circle me-2"></i>Module 3: Automatic Priority Calculation</span>
-                <span class="badge text-bg-light text-muted">Next</span>
+            <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-check-circle-fill text-success me-2"></i>Module 3: Automatic Priority Calculation</span>
+                <span class="badge text-bg-success">Active</span>
             </div>
             <div class="list-group-item px-0 d-flex justify-content-between align-items-center text-muted">
                 <span><i class="bi bi-circle me-2"></i>Module 4: "What Should I Do Now?" Recommendation</span>
-                <span class="badge text-bg-light text-muted">Planned</span>
+                <span class="badge text-bg-light text-muted">Next</span>
             </div>
             <div class="list-group-item px-0 d-flex justify-content-between align-items-center text-muted">
                 <span><i class="bi bi-circle me-2"></i>Module 5: Focus Mode &amp; Work Sessions</span>

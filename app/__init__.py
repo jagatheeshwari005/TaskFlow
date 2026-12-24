@@ -4,7 +4,7 @@ import os
 import sqlite3
 
 from flask import Flask
-from sqlalchemy import event
+from sqlalchemy import event, inspect, text
 from sqlalchemy.engine import Engine
 
 from app.config import Config
@@ -18,6 +18,39 @@ def _enable_sqlite_foreign_keys(dbapi_connection, _connection_record):
         cursor = dbapi_connection.cursor()
         cursor.execute("PRAGMA foreign_keys=ON")
         cursor.close()
+
+
+def _ensure_priority_columns() -> None:
+    """Safely add Module 3 priority columns to an existing tasks table.
+
+    This preserves all existing users and tasks without resetting SQLite.
+    """
+    inspector = inspect(db.engine)
+    if "tasks" not in inspector.get_table_names():
+        return
+
+    existing_columns = {col["name"] for col in inspector.get_columns("tasks")}
+    added_any = False
+
+    migrations = {
+        "suggested_priority": "VARCHAR(10) NOT NULL DEFAULT 'Medium'",
+        "manual_priority_override": "VARCHAR(10)",
+        "priority_score": "INTEGER NOT NULL DEFAULT 0",
+    }
+
+    for col_name, col_def in migrations.items():
+        if col_name not in existing_columns:
+            db.session.execute(text(f"ALTER TABLE tasks ADD COLUMN {col_name} {col_def}"))
+            added_any = True
+
+    if added_any:
+        db.session.commit()
+        from app.models.task import Task
+        from app.services.priority_service import apply_priority_to_task
+
+        for task in db.session.query(Task).all():
+            apply_priority_to_task(task)
+        db.session.commit()
 
 
 def create_app(config_class=Config):
@@ -55,8 +88,9 @@ def create_app(config_class=Config):
     app.register_blueprint(main_bp)
     app.register_blueprint(tasks_bp)
 
-    # Safely create any missing tables without deleting existing records.
+    # Safely create any missing tables and migrate new columns without deleting data.
     with app.app_context():
         db.create_all()
+        _ensure_priority_columns()
 
     return app

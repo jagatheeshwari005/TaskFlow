@@ -13,6 +13,50 @@
     </p>
 </div>
 
+<!-- Automatic Priority Summary -->
+<div class="card border-0 shadow-sm form-card mb-3 priority-summary-card">
+    <div class="card-body p-3 px-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <div class="stat-label mb-1">Automatic Priority Engine</div>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <span class="small text-muted">Suggested:</span>
+                    {% if not priority_result.is_active %}
+                        <span class="badge text-bg-light border text-muted">Inactive (Completed)</span>
+                    {% elif priority_result.suggested_priority == 'High' %}
+                        <span class="badge badge-priority-high">High</span>
+                    {% elif priority_result.suggested_priority == 'Medium' %}
+                        <span class="badge badge-priority-medium">Medium</span>
+                    {% else %}
+                        <span class="badge badge-priority-low">Low</span>
+                    {% endif %}
+                    <span class="small text-muted">({{ priority_result.score }} pts)</span>
+
+                    <span class="text-muted">·</span>
+
+                    <span class="small text-muted">Effective:</span>
+                    <strong>{{ task.effective_priority }}</strong>
+                    {% if task.is_priority_overridden %}
+                        <span class="badge text-bg-dark override-chip">Manual Override</span>
+                    {% endif %}
+                </div>
+                <p class="small text-muted mb-0 mt-1">
+                    <i class="bi bi-info-circle me-1"></i>{{ priority_result.explanation }}
+                </p>
+            </div>
+            {% if task.is_priority_overridden %}
+                <form method="POST" action="{{ url_for('tasks.update_priority', task_id=task.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="priority_override" value="auto">
+                    <button type="submit" class="btn btn-sm btn-outline-secondary">
+                        Reset to Automatic
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
 <div class="card border-0 shadow-sm form-card">
     <div class="card-body p-4">
         {% set form_action = url_for('tasks.edit', task_id=task.id) %}

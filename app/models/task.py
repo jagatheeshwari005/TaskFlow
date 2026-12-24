@@ -9,6 +9,7 @@ from app.models.user import utc_now
 
 IMPORTANCE_LEVELS = ("High", "Medium", "Low")
 TASK_STATUSES = ("Pending", "In Progress", "Completed")
+PRIORITY_LEVELS = ("High", "Medium", "Low")
 SUGGESTED_CATEGORIES = ("Work", "Study", "Personal", "Health", "Errands", "General")
 
 
@@ -29,6 +30,14 @@ class Task(db.Model):
             "estimated_duration IS NULL OR estimated_duration > 0",
             name="ck_tasks_duration_positive",
         ),
+        CheckConstraint(
+            "suggested_priority IN ('High', 'Medium', 'Low')",
+            name="ck_tasks_suggested_priority_valid",
+        ),
+        CheckConstraint(
+            "manual_priority_override IS NULL OR manual_priority_override IN ('High', 'Medium', 'Low')",
+            name="ck_tasks_manual_priority_valid",
+        ),
     )
 
     id = db.Column(db.Integer, primary_key=True)
@@ -46,6 +55,14 @@ class Task(db.Model):
     importance = db.Column(db.String(10), nullable=False, default="Medium")
     estimated_duration = db.Column(db.Integer, nullable=True)  # minutes
     status = db.Column(db.String(20), nullable=False, default="Pending", index=True)
+
+    # Module 3: Rule-based priority engine fields
+    suggested_priority = db.Column(
+        db.String(10), nullable=False, default="Medium", server_default="Medium"
+    )
+    manual_priority_override = db.Column(db.String(10), nullable=True)
+    priority_score = db.Column(db.Integer, nullable=False, default=0, server_default="0")
+
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utc_now)
     updated_at = db.Column(
         db.DateTime(timezone=True), nullable=False, default=utc_now, onupdate=utc_now
@@ -62,6 +79,21 @@ class Task(db.Model):
             and self.status != "Completed"
             and self.deadline < datetime.now()
         )
+
+    @property
+    def is_active_priority(self) -> bool:
+        """Completed tasks are no longer treated as active priorities."""
+        return self.status != "Completed"
+
+    @property
+    def is_priority_overridden(self) -> bool:
+        """Return True when the user manually overrode the suggested priority."""
+        return self.manual_priority_override is not None
+
+    @property
+    def effective_priority(self) -> str:
+        """Priority actually used by TaskFlow (manual override wins over suggestion)."""
+        return self.manual_priority_override or self.suggested_priority
 
     @property
     def deadline_for_input(self) -> str:
