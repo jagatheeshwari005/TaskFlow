@@ -1,4 +1,4 @@
-// TaskFlow frontend helpers (Module 1)
+// TaskFlow frontend helpers
 
 document.addEventListener("DOMContentLoaded", () => {
     // Password visibility toggle buttons
@@ -35,6 +35,28 @@ document.addEventListener("DOMContentLoaded", () => {
                 event.target !== sidebarToggle
             ) {
                 appSidebar.classList.remove("open");
+            }
+        });
+    }
+
+    // Wire the Delete Task confirmation modal with the clicked task's details.
+    const deleteModal = document.getElementById("deleteTaskModal");
+    if (deleteModal) {
+        deleteModal.addEventListener("show.bs.modal", (event) => {
+            const triggerButton = event.relatedTarget;
+            if (!triggerButton) return;
+
+            const deleteUrl = triggerButton.getAttribute("data-delete-url");
+            const taskTitle = triggerButton.getAttribute("data-task-title") || "this task";
+
+            const form = document.getElementById("deleteTaskForm");
+            const titleElement = document.getElementById("deleteTaskTitle");
+
+            if (form && deleteUrl) {
+                form.setAttribute("action", deleteUrl);
+            }
+            if (titleElement) {
+                titleElement.textContent = taskTitle;
             }
         });
     }

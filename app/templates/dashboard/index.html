@@ -6,40 +6,62 @@
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
     <div>
         <h1 class="h3 fw-bold mb-1">Hello, {{ user.username }}</h1>
-        <p class="text-muted mb-0">Authentication is active. Your private workspace is ready.</p>
+        <p class="text-muted mb-0">Manage your personal tasks and track what is pending or overdue.</p>
     </div>
-    <span class="badge text-bg-success px-3 py-2 rounded-pill">
-        <i class="bi bi-shield-check me-1"></i> Module 1 Complete
-    </span>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('tasks.create') }}" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i> Add Task
+        </a>
+        <a href="{{ url_for('tasks.list_tasks') }}" class="btn btn-outline-secondary">
+            View All Tasks
+        </a>
+    </div>
 </div>
 
 <div class="row g-3 mb-4">
-    <div class="col-md-4">
-        <div class="card border-0 shadow-sm h-100 stat-card">
-            <div class="card-body">
-                <div class="stat-label">Account Username</div>
-                <div class="stat-value">{{ user.username }}</div>
-                <div class="text-muted small mt-1">Unique user ID: #{{ user.id }}</div>
+    <div class="col-sm-6 col-lg-3">
+        <a href="{{ url_for('tasks.list_tasks') }}" class="text-decoration-none">
+            <div class="card border-0 shadow-sm h-100 stat-card">
+                <div class="card-body">
+                    <div class="stat-label">All Tasks</div>
+                    <div class="stat-value">{{ counts.all }}</div>
+                    <div class="text-muted small mt-1">Total in your workspace</div>
+                </div>
             </div>
-        </div>
+        </a>
     </div>
-    <div class="col-md-4">
-        <div class="card border-0 shadow-sm h-100 stat-card">
-            <div class="card-body">
-                <div class="stat-label">Registered Email</div>
-                <div class="stat-value fs-6 text-break">{{ user.email }}</div>
-                <div class="text-muted small mt-1">Stored normalized in lowercase</div>
+    <div class="col-sm-6 col-lg-3">
+        <a href="{{ url_for('tasks.list_tasks', filter='pending') }}" class="text-decoration-none">
+            <div class="card border-0 shadow-sm h-100 stat-card">
+                <div class="card-body">
+                    <div class="stat-label">Pending</div>
+                    <div class="stat-value text-primary">{{ counts.pending }}</div>
+                    <div class="text-muted small mt-1">Waiting to start</div>
+                </div>
             </div>
-        </div>
+        </a>
     </div>
-    <div class="col-md-4">
-        <div class="card border-0 shadow-sm h-100 stat-card">
-            <div class="card-body">
-                <div class="stat-label">Member Since</div>
-                <div class="stat-value fs-5">{{ user.created_at.strftime('%b %d, %Y') }}</div>
-                <div class="text-muted small mt-1">Session-based auth active</div>
+    <div class="col-sm-6 col-lg-3">
+        <a href="{{ url_for('tasks.list_tasks', filter='in_progress') }}" class="text-decoration-none">
+            <div class="card border-0 shadow-sm h-100 stat-card">
+                <div class="card-body">
+                    <div class="stat-label">In Progress</div>
+                    <div class="stat-value text-warning-emphasis">{{ counts.in_progress }}</div>
+                    <div class="text-muted small mt-1">Currently active</div>
+                </div>
             </div>
-        </div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <a href="{{ url_for('tasks.list_tasks', filter='overdue') }}" class="text-decoration-none">
+            <div class="card border-0 shadow-sm h-100 stat-card">
+                <div class="card-body">
+                    <div class="stat-label">Overdue</div>
+                    <div class="stat-value {% if counts.overdue > 0 %}text-danger{% endif %}">{{ counts.overdue }}</div>
+                    <div class="text-muted small mt-1">Past deadline</div>
+                </div>
+            </div>
+        </a>
     </div>
 </div>
 
@@ -47,20 +69,20 @@
     <div class="card-body p-4">
         <h2 class="h5 fw-bold mb-3">Build Roadmap</h2>
         <p class="text-muted small mb-3">
-            We are building TaskFlow one module at a time. Here is what comes next:
+            We are building TaskFlow one module at a time. Here is where we are:
         </p>
         <div class="list-group list-group-flush">
             <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
                 <span><i class="bi bi-check-circle-fill text-success me-2"></i>Module 1: Authentication &amp; Project Setup</span>
                 <span class="badge text-bg-success">Active</span>
             </div>
-            <div class="list-group-item px-0 d-flex justify-content-between align-items-center text-muted">
-                <span><i class="bi bi-circle me-2"></i>Module 2: Task Management (Add, Edit, Delete, Status)</span>
-                <span class="badge text-bg-light text-muted">Next</span>
+            <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-check-circle-fill text-success me-2"></i>Module 2: Task Management (Add, Edit, Delete, Filter)</span>
+                <span class="badge text-bg-success">Active</span>
             </div>
             <div class="list-group-item px-0 d-flex justify-content-between align-items-center text-muted">
                 <span><i class="bi bi-circle me-2"></i>Module 3: Automatic Priority Calculation</span>
-                <span class="badge text-bg-light text-muted">Planned</span>
+                <span class="badge text-bg-light text-muted">Next</span>
             </div>
             <div class="list-group-item px-0 d-flex justify-content-between align-items-center text-muted">
                 <span><i class="bi bi-circle me-2"></i>Module 4: "What Should I Do Now?" Recommendation</span>

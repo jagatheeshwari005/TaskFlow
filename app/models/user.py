@@ -27,6 +27,13 @@ class User(UserMixin, db.Model):
         db.DateTime(timezone=True), nullable=False, default=utc_now, onupdate=utc_now
     )
 
+    # One User can own multiple Task records.
+    tasks = db.relationship(
+        "Task",
+        back_populates="owner",
+        cascade="all, delete-orphan",
+    )
+
     def set_password(self, raw_password: str) -> None:
         """Hash and store the user's password securely (never store plain text)."""
         self.password_hash = generate_password_hash(raw_password)

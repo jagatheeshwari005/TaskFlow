@@ -1,0 +1,115 @@
+<form method="POST" action="{{ form_action }}" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="mb-3">
+        <label for="title" class="form-label fw-medium">
+            Task Title <span class="text-danger">*</span>
+        </label>
+        <input
+            type="text"
+            class="form-control"
+            id="title"
+            name="title"
+            maxlength="120"
+            value="{{ form_values.title }}"
+            placeholder="e.g. Finish Flask database assignment"
+            required
+            autofocus
+        >
+        <div class="form-text">Required, up to 120 characters.</div>
+    </div>
+
+    <div class="mb-3">
+        <label for="description" class="form-label fw-medium">Description</label>
+        <textarea
+            class="form-control"
+            id="description"
+            name="description"
+            rows="3"
+            maxlength="2000"
+            placeholder="Add any helpful notes or steps..."
+        >{{ form_values.description }}</textarea>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-md-6">
+            <label for="category" class="form-label fw-medium">Category</label>
+            <input
+                type="text"
+                class="form-control"
+                id="category"
+                name="category"
+                list="categorySuggestions"
+                maxlength="50"
+                value="{{ form_values.category }}"
+                placeholder="General"
+            >
+            <datalist id="categorySuggestions">
+                {% for cat in suggested_categories %}
+                    <option value="{{ cat }}"></option>
+                {% endfor %}
+            </datalist>
+            <div class="form-text">Pick a suggestion or type your own category.</div>
+        </div>
+
+        <div class="col-md-6">
+            <label for="deadline" class="form-label fw-medium">Deadline</label>
+            <input
+                type="datetime-local"
+                class="form-control"
+                id="deadline"
+                name="deadline"
+                value="{{ form_values.deadline }}"
+            >
+            <div class="form-text">Optional date and time.</div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <label for="importance" class="form-label fw-medium">Importance</label>
+            <select class="form-select" id="importance" name="importance">
+                {% for level in importance_levels %}
+                    <option value="{{ level }}" {% if form_values.importance == level %}selected{% endif %}>
+                        {{ level }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-4">
+            <label for="estimated_duration" class="form-label fw-medium">Estimated Duration (min)</label>
+            <input
+                type="number"
+                class="form-control"
+                id="estimated_duration"
+                name="estimated_duration"
+                min="1"
+                max="1440"
+                step="1"
+                value="{{ form_values.estimated_duration }}"
+                placeholder="e.g. 30"
+            >
+        </div>
+
+        <div class="col-md-4">
+            <label for="status" class="form-label fw-medium">Status</label>
+            <select class="form-select" id="status" name="status">
+                {% for item in task_statuses %}
+                    <option value="{{ item }}" {% if form_values.status == item %}selected{% endif %}>
+                        {{ item }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-primary px-4">
+            <i class="bi bi-check-lg me-1"></i> {{ submit_label }}
+        </button>
+        <a href="{{ url_for('tasks.list_tasks') }}" class="btn btn-outline-secondary">
+            Cancel
+        </a>
+    </div>
+</form>

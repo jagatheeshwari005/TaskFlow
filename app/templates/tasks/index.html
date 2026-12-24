@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+
+{% block title %}My Tasks · TaskFlow{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h1 class="h3 fw-bold mb-1">My Tasks</h1>
+        <p class="text-muted mb-0">Organize, filter, and manage everything on your plate.</p>
+    </div>
+    <a href="{{ url_for('tasks.create') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i> Add Task
+    </a>
+</div>
+
+<!-- Filter Bar -->
+{% set filters = [
+    ('all', 'All Tasks', counts.all),
+    ('pending', 'Pending', counts.pending),
+    ('in_progress', 'In Progress', counts.in_progress),
+    ('completed', 'Completed', counts.completed),
+    ('overdue', 'Overdue', counts.overdue),
+] %}
+<div class="filter-bar mb-4" role="tablist" aria-label="Filter tasks">
+    {% for key, label, count in filters %}
+        <a
+            href="{{ url_for('tasks.list_tasks', filter=key) }}"
+            class="filter-pill {% if active_filter == key %}active{% endif %} {% if key == 'overdue' and count > 0 %}has-overdue{% endif %}"
+            role="tab"
+            aria-selected="{{ 'true' if active_filter == key else 'false' }}"
+        >
+            <span>{{ label }}</span>
+            <span class="filter-count">{{ count }}</span>
+        </a>
+    {% endfor %}
+</div>
+
+{% if tasks %}
+<div class="card border-0 shadow-sm task-table-card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 task-table">
+            <thead>
+                <tr>
+                    <th scope="col">Task</th>
+                    <th scope="col">Category</th>
+                    <th scope="col">Deadline</th>
+                    <th scope="col">Importance</th>
+                    <th scope="col">Est. Time</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for task in tasks %}
+                <tr class="{% if task.is_overdue %}task-row-overdue{% elif task.status == 'Completed' %}task-row-completed{% endif %}">
+                    <td>
+                        <div class="task-title {% if task.status == 'Completed' %}text-decoration-line-through text-muted{% endif %}">
+                            {{ task.title }}
+                        </div>
+                        {% if task.description %}
+                            <div class="task-desc text-muted small text-truncate">
+                                {{ task.description }}
+                            </div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="badge rounded-pill text-bg-light border category-badge">
+                            {{ task.category }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if task.deadline %}
+                            <div class="small {% if task.is_overdue %}text-danger fw-semibold{% else %}text-body{% endif %}">
+                                {{ task.deadline.strftime('%b %d, %Y · %I:%M %p') }}
+                            </div>
+                            {% if task.is_overdue %}
+                                <span class="badge text-bg-danger mt-1">
+                                    <i class="bi bi-exclamation-triangle-fill me-1"></i>Overdue
+                                </span>
+                            {% endif %}
+                        {% else %}
+                            <span class="text-muted small">No deadline</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if task.importance == 'High' %}
+                            <span class="badge badge-importance-high">High</span>
+                        {% elif task.importance == 'Medium' %}
+                            <span class="badge badge-importance-medium">Medium</span>
+                        {% else %}
+                            <span class="badge badge-importance-low">Low</span>
+                        {% endif %}
+                    </td>
+                    <td class="small text-muted text-nowrap">
+                        {{ task.formatted_duration }}
+                    </td>
+                    <td>
+                        {% if task.status == 'Completed' %}
+                            <span class="badge text-bg-success">Completed</span>
+                        {% elif task.status == 'In Progress' %}
+                            <span class="badge text-bg-primary">In Progress</span>
+                        {% else %}
+                            <span class="badge text-bg-secondary">Pending</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a
+                            href="{{ url_for('tasks.edit', task_id=task.id) }}"
+                            class="btn btn-sm btn-outline-primary me-1"
+                            aria-label="Edit {{ task.title }}"
+                        >
+                            <i class="bi bi-pencil"></i> Edit
+                        </a>
+                        <button
+                            type="button"
+                            class="btn btn-sm btn-outline-danger"
+                            data-bs-toggle="modal"
+                            data-bs-target="#deleteTaskModal"
+                            data-delete-url="{{ url_for('tasks.delete', task_id=task.id) }}"
+                            data-task-title="{{ task.title }}"
+                            aria-label="Delete {{ task.title }}"
+                        >
+                            <i class="bi bi-trash"></i> Delete
+                        </button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="card border-0 shadow-sm">
+    <div class="card-body empty-state text-center py-5 px-3">
+        <div class="empty-icon mx-auto mb-3">
+            <i class="bi bi-clipboard2-check"></i>
+        </div>
+        {% if counts.all == 0 %}
+            <h2 class="h5 fw-bold mb-2">No tasks yet</h2>
+            <p class="text-muted mb-4">
+                Your task list is empty. Add your first task to start organizing your day.
+            </p>
+            <a href="{{ url_for('tasks.create') }}" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i> Create Your First Task
+            </a>
+        {% else %}
+            <h2 class="h5 fw-bold mb-2">No tasks match this filter</h2>
+            <p class="text-muted mb-4">
+                You currently have no tasks in the <strong>{{ active_filter.replace('_', ' ')|title }}</strong> view.
+            </p>
+            <a href="{{ url_for('tasks.list_tasks') }}" class="btn btn-outline-primary">
+                Show All Tasks
+            </a>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteTaskModal" tabindex="-1" aria-labelledby="deleteTaskModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <h2 class="modal-title h5 fw-bold" id="deleteTaskModalLabel">Delete Task?</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                Are you sure you want to delete <strong id="deleteTaskTitle">this task</strong>?
+                This action cannot be undone.
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form method="POST" id="deleteTaskForm" action="">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-danger">
+                        <i class="bi bi-trash me-1"></i> Yes, Delete
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

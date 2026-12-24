@@ -1,11 +1,23 @@
 """Application factory for TaskFlow."""
 
 import os
+import sqlite3
 
 from flask import Flask
+from sqlalchemy import event
+from sqlalchemy.engine import Engine
 
 from app.config import Config
 from app.extensions import csrf, db, login_manager
+
+
+@event.listens_for(Engine, "connect")
+def _enable_sqlite_foreign_keys(dbapi_connection, _connection_record):
+    """Ensure SQLite enforces foreign key constraints on every connection."""
+    if isinstance(dbapi_connection, sqlite3.Connection):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
 
 
 def create_app(config_class=Config):
@@ -22,7 +34,7 @@ def create_app(config_class=Config):
     csrf.init_app(app)
 
     # Import models so SQLAlchemy registers tables and Flask-Login user loader
-    from app.models import User  # noqa: F401
+    from app.models import Task, User  # noqa: F401
 
     @login_manager.user_loader
     def load_user(user_id):
@@ -37,11 +49,13 @@ def create_app(config_class=Config):
     # Register route blueprints
     from app.routes.auth import auth_bp
     from app.routes.main import main_bp
+    from app.routes.tasks import tasks_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(main_bp)
+    app.register_blueprint(tasks_bp)
 
-    # Ensure database tables exist when the app starts
+    # Safely create any missing tables without deleting existing records.
     with app.app_context():
         db.create_all()
 

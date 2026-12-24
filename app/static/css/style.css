@@ -204,6 +204,129 @@ body {
     color: var(--tf-text);
 }
 
+/* Task management */
+.form-card {
+    border-radius: 14px;
+    max-width: 780px;
+}
+
+.filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.filter-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.45rem 0.9rem;
+    border-radius: 999px;
+    background: var(--tf-surface);
+    border: 1px solid var(--tf-border);
+    color: #374151;
+    font-size: 0.88rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.filter-pill:hover {
+    border-color: var(--tf-primary);
+    color: var(--tf-primary);
+}
+
+.filter-pill.active {
+    background: var(--tf-primary);
+    border-color: var(--tf-primary);
+    color: #fff;
+}
+
+.filter-pill.has-overdue:not(.active) {
+    border-color: #fca5a5;
+    color: #b91c1c;
+}
+
+.filter-count {
+    font-size: 0.78rem;
+    padding: 0.1rem 0.45rem;
+    border-radius: 999px;
+    background: rgba(17, 24, 39, 0.08);
+}
+
+.filter-pill.active .filter-count {
+    background: rgba(255, 255, 255, 0.25);
+    color: #fff;
+}
+
+.task-table-card {
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+.task-table thead th {
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--tf-muted);
+    background: #f9fafb;
+    border-bottom: 1px solid var(--tf-border);
+    padding: 0.85rem 1rem;
+    white-space: nowrap;
+}
+
+.task-table tbody td {
+    padding: 0.9rem 1rem;
+}
+
+.task-title {
+    font-weight: 600;
+    color: var(--tf-text);
+}
+
+.task-desc {
+    max-width: 280px;
+}
+
+.task-row-overdue {
+    background-color: #fef2f2;
+}
+
+.task-row-completed {
+    background-color: #fafafa;
+}
+
+.category-badge {
+    font-weight: 500;
+}
+
+.badge-importance-high {
+    background-color: #fee2e2;
+    color: #991b1b;
+}
+
+.badge-importance-medium {
+    background-color: #fef3c7;
+    color: #92400e;
+}
+
+.badge-importance-low {
+    background-color: #e0f2fe;
+    color: #075985;
+}
+
+.empty-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: 16px;
+    background: var(--tf-primary-soft);
+    color: var(--tf-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.75rem;
+}
+
 /* Responsive mobile sidebar */
 @media (max-width: 991.98px) {
     .app-sidebar {
