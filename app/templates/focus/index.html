@@ -1,0 +1,287 @@
+{% extends "base.html" %}
+
+{% block title %}Focus Mode · TaskFlow{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h1 class="page-title mb-1">Focus Mode</h1>
+        <p class="page-subtitle mb-0">
+            Concentrate on one task at a time. Actual time is tracked safely using server timestamps.
+        </p>
+    </div>
+    <a href="{{ url_for('tasks.list_tasks') }}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i> Back to Tasks
+    </a>
+</div>
+
+{% if not selected_task and not active_session %}
+    <!-- Empty state when user has no active tasks -->
+    <div class="card focus-stage-card mb-4">
+        <div class="empty-icon mx-auto mb-3">
+            <i class="bi bi-stopwatch"></i>
+        </div>
+        <h2 class="h5 fw-bold mb-2">No active tasks to focus on</h2>
+        <p class="text-muted mb-4">
+            Add a pending or in-progress task first, then return here to start a tracked focus session.
+        </p>
+        <div>
+            <a href="{{ url_for('tasks.create') }}" class="btn btn-primary px-4">
+                <i class="bi bi-plus-lg me-1"></i> Add Your First Task
+            </a>
+        </div>
+    </div>
+{% else %}
+    {% set is_running = active_session and active_session.status == 'Running' %}
+    {% set is_paused = active_session and active_session.status == 'Paused' %}
+
+    <!-- Distraction-Free Focus Stage -->
+    <section
+        class="card focus-stage-card mb-4 {% if is_running %}is-running{% elif is_paused %}is-paused{% endif %}"
+        aria-label="Focus timer stage"
+    >
+        <div class="mb-3">
+            {% if is_running %}
+                <span class="focus-status-pill is-running">
+                    <span class="active-session-dot"></span> Focus Session Running
+                </span>
+            {% elif is_paused %}
+                <span class="focus-status-pill is-paused">
+                    <i class="bi bi-pause-circle-fill"></i> Session Paused (time is frozen)
+                </span>
+            {% else %}
+                <span class="focus-status-pill">
+                    <i class="bi bi-circle"></i> Ready to Start
+                </span>
+            {% endif %}
+        </div>
+
+        {% if not active_session and focusable_tasks|length > 0 %}
+            <div class="mx-auto mb-4" style="max-width: 460px;">
+                <label for="focusTaskSelect" class="form-label small fw-medium text-muted mb-1">
+                    Choose a task to focus on
+                </label>
+                <select
+                    id="focusTaskSelect"
+                    class="form-select text-center fw-medium"
+                    data-preview-base="{{ url_for('focus.index') }}"
+                >
+                    {% for task in focusable_tasks %}
+                        <option
+                            value="{{ task.id }}"
+                            {% if selected_task and task.id == selected_task.id %}selected{% endif %}
+                        >
+                            {{ task.title }} ({{ task.effective_priority }} priority{% if task.estimated_duration %} · {{ task.formatted_duration }}{% endif %})
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+        {% endif %}
+
+        <!-- Active / Selected Task Details -->
+        <h2 class="h3 fw-bold mb-2">{{ selected_task.title }}</h2>
+        <p class="text-muted mx-auto mb-3" style="max-width: 600px;">
+            {% if selected_task.description %}
+                {{ selected_task.description }}
+            {% else %}
+                <em>No description added for this task.</em>
+            {% endif %}
+        </p>
+
+        <div class="focus-task-meta mb-2">
+            {% set eff = selected_task.effective_priority %}
+            <span class="focus-meta-chip">
+                <span class="text-muted">Priority:</span>
+                {% if eff == 'High' %}
+                    <span class="badge badge-priority-high">High</span>
+                {% elif eff == 'Medium' %}
+                    <span class="badge badge-priority-medium">Medium</span>
+                {% else %}
+                    <span class="badge badge-priority-low">Low</span>
+                {% endif %}
+            </span>
+            <span class="focus-meta-chip">
+                <i class="bi bi-hourglass-split text-muted"></i>
+                <span class="text-muted">Est.:</span>
+                <strong>{{ selected_task.formatted_duration if selected_task.estimated_duration else 'Not set' }}</strong>
+            </span>
+            <span class="focus-meta-chip">
+                <i class="bi bi-calendar-event text-muted"></i>
+                {% if selected_task.deadline %}
+                    <strong class="{% if selected_task.is_overdue %}text-danger{% endif %}">
+                        {{ selected_task.deadline.strftime('%b %d, %I:%M %p') }}
+                    </strong>
+                    {% if selected_task.is_overdue %}
+                        <span class="badge text-bg-danger ms-1">Overdue</span>
+                    {% endif %}
+                {% else %}
+                    <span class="text-muted">No deadline</span>
+                {% endif %}
+            </span>
+            <span class="focus-meta-chip">
+                <i class="bi bi-clock-history text-primary"></i>
+                <span class="text-muted">Recorded:</span>
+                <strong>{{ format_duration_human(selected_task_focus_seconds) }}</strong>
+            </span>
+        </div>
+
+        <!-- Large Central Timer -->
+        <div class="focus-timer-ring {% if is_running %}is-running{% elif is_paused %}is-paused{% endif %}">
+            <div
+                id="focusTimer"
+                class="focus-timer-display"
+                data-session-status="{{ active_session.status if active_session else 'Idle' }}"
+                data-elapsed-seconds="{{ elapsed_seconds }}"
+                aria-live="off"
+            >{{ initial_timer_display }}</div>
+            <div class="focus-timer-caption">
+                {% if is_running %}
+                    Elapsed work time
+                {% elif is_paused %}
+                    Paused — won't count pause time
+                {% else %}
+                    Press Start when ready
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Focus Controls -->
+        <div class="focus-controls d-flex flex-wrap justify-content-center gap-2 mt-2">
+            {% if not active_session %}
+                <form method="POST" action="{{ url_for('focus.start') }}" class="focus-action-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="task_id" value="{{ selected_task.id }}">
+                    <button type="submit" class="btn btn-primary btn-lg px-4">
+                        <i class="bi bi-play-fill me-1"></i> Start Focus Session
+                    </button>
+                </form>
+            {% else %}
+                {% if is_running %}
+                    <form method="POST" action="{{ url_for('focus.pause', session_id=active_session.id) }}" class="focus-action-form">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-warning text-dark btn-lg">
+                            <i class="bi bi-pause-fill me-1"></i> Pause
+                        </button>
+                    </form>
+                {% else %}
+                    <form method="POST" action="{{ url_for('focus.resume', session_id=active_session.id) }}" class="focus-action-form">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="bi bi-play-fill me-1"></i> Resume
+                        </button>
+                    </form>
+                {% endif %}
+
+                <form method="POST" action="{{ url_for('focus.complete', session_id=active_session.id) }}" class="focus-action-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-success btn-lg">
+                        <i class="bi bi-check-lg me-1"></i> Complete Session
+                    </button>
+                </form>
+
+                <button
+                    type="button"
+                    class="btn btn-outline-danger btn-lg"
+                    data-bs-toggle="modal"
+                    data-bs-target="#cancelSessionModal"
+                >
+                    <i class="bi bi-x-lg me-1"></i> Cancel Session
+                </button>
+            {% endif %}
+        </div>
+
+        {% if active_session %}
+            <p class="small text-muted mt-3 mb-0">
+                <i class="bi bi-shield-check me-1"></i>
+                Completing a session saves your focus time without automatically marking the task as Completed.
+            </p>
+        {% endif %}
+    </section>
+
+    {% if active_session %}
+        <!-- Cancel Session Confirmation Modal -->
+        <div class="modal fade" id="cancelSessionModal" tabindex="-1" aria-labelledby="cancelSessionModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border-0 shadow">
+                    <div class="modal-header">
+                        <h2 class="modal-title h5 fw-bold" id="cancelSessionModalLabel">Cancel Focus Session?</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        Cancel your active session on <strong>{{ active_session.task.title }}</strong>?
+                        Cancelled sessions are saved in history with status <em>Cancelled</em> and are not counted toward completed focus time.
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Keep Focusing</button>
+                        <form method="POST" action="{{ url_for('focus.cancel', session_id=active_session.id) }}" class="focus-action-form">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-danger">Yes, Cancel Session</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+{% endif %}
+
+<!-- Session History -->
+<section class="card task-table-card">
+    <div class="card-body p-4 pb-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <h2 class="h5 fw-bold mb-0">Focus Session History</h2>
+            <p class="text-muted small mb-0">Your recent completed and cancelled sessions.</p>
+        </div>
+        <span class="badge text-bg-light border text-muted">{{ history|length }} shown</span>
+    </div>
+
+    {% if history %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 task-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Task</th>
+                        <th scope="col">Date</th>
+                        <th scope="col">Actual Time Spent</th>
+                        <th scope="col">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in history %}
+                        <tr>
+                            <td>
+                                <div class="task-title">{{ item.task.title }}</div>
+                                <div class="x-small text-muted">{{ item.task.category }}</div>
+                            </td>
+                            <td class="small text-muted text-nowrap">
+                                {% if item.completed_at %}
+                                    {{ item.completed_at.strftime('%b %d, %Y · %I:%M %p') }} UTC
+                                {% else %}
+                                    {{ item.started_at.strftime('%b %d, %Y · %I:%M %p') }} UTC
+                                {% endif %}
+                            </td>
+                            <td class="text-nowrap">
+                                <span class="badge badge-focus-time">
+                                    {{ format_duration_human(item.accumulated_seconds) }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if item.status == 'Completed' %}
+                                    <span class="badge badge-status-completed">Completed</span>
+                                {% else %}
+                                    <span class="badge badge-status-cancelled">Cancelled</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="card-body text-center py-5 text-muted">
+            <i class="bi bi-clock-history fs-2 d-block mb-2 opacity-50"></i>
+            <div class="fw-medium mb-1">No finished sessions yet</div>
+            <div class="small">Complete a focus session above to see it recorded here.</div>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

@@ -3,70 +3,97 @@
 {% block title %}Dashboard · TaskFlow{% endblock %}
 
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+<!-- Welcome Header -->
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
     <div>
-        <h1 class="h3 fw-bold mb-1">Hello, {{ user.username }}</h1>
-        <p class="text-muted mb-0">Manage your personal tasks and decide what to tackle next.</p>
+        <h1 class="page-title mb-1">Hello, {{ user.username }}</h1>
+        <p class="page-subtitle mb-0">
+            Stay organized, prioritize what matters, and track your real focus time.
+        </p>
     </div>
-    <div class="d-flex gap-2">
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('focus.index') }}" class="btn btn-outline-primary">
+            <i class="bi bi-stopwatch me-1"></i> Focus Mode
+        </a>
         <a href="{{ url_for('tasks.create') }}" class="btn btn-primary">
             <i class="bi bi-plus-lg me-1"></i> Add Task
         </a>
-        <a href="{{ url_for('tasks.list_tasks') }}" class="btn btn-outline-secondary">
-            View All Tasks
-        </a>
     </div>
 </div>
 
+<!-- Summary Cards (100% real data from SQLite) -->
 <div class="row g-3 mb-4">
-    <div class="col-sm-6 col-lg-3">
-        <a href="{{ url_for('tasks.list_tasks') }}" class="text-decoration-none">
-            <div class="card border-0 shadow-sm h-100 stat-card">
-                <div class="card-body">
-                    <div class="stat-label">Active High Priority</div>
-                    <div class="stat-value {% if counts.high_priority > 0 %}text-danger{% endif %}">{{ counts.high_priority }}</div>
-                    <div class="text-muted small mt-1">Effective priority: High</div>
-                </div>
-            </div>
-        </a>
-    </div>
-    <div class="col-sm-6 col-lg-3">
+    <div class="col-sm-6 col-xl-3">
         <a href="{{ url_for('tasks.list_tasks', filter='pending') }}" class="text-decoration-none">
-            <div class="card border-0 shadow-sm h-100 stat-card">
-                <div class="card-body">
-                    <div class="stat-label">Pending</div>
-                    <div class="stat-value text-primary">{{ counts.pending }}</div>
-                    <div class="text-muted small mt-1">Waiting to start</div>
+            <div class="card card-hover h-100 stat-card">
+                <div class="card-body d-flex align-items-center justify-content-between p-4">
+                    <div>
+                        <div class="stat-label">Pending Tasks</div>
+                        <div class="stat-value">{{ counts.pending }}</div>
+                        <div class="x-small text-muted mt-1">{{ counts.in_progress }} in progress</div>
+                    </div>
+                    <div class="stat-icon stat-icon-indigo">
+                        <i class="bi bi-hourglass-split"></i>
+                    </div>
                 </div>
             </div>
         </a>
     </div>
-    <div class="col-sm-6 col-lg-3">
-        <a href="{{ url_for('tasks.list_tasks', filter='in_progress') }}" class="text-decoration-none">
-            <div class="card border-0 shadow-sm h-100 stat-card">
-                <div class="card-body">
-                    <div class="stat-label">In Progress</div>
-                    <div class="stat-value text-warning-emphasis">{{ counts.in_progress }}</div>
-                    <div class="text-muted small mt-1">Currently active</div>
+
+    <div class="col-sm-6 col-xl-3">
+        <a href="{{ url_for('tasks.list_tasks', filter='completed') }}" class="text-decoration-none">
+            <div class="card card-hover h-100 stat-card">
+                <div class="card-body d-flex align-items-center justify-content-between p-4">
+                    <div>
+                        <div class="stat-label">Completed</div>
+                        <div class="stat-value">{{ counts.completed }}</div>
+                        <div class="x-small text-muted mt-1">of {{ counts.all }} total tasks</div>
+                    </div>
+                    <div class="stat-icon stat-icon-green">
+                        <i class="bi bi-check2-circle"></i>
+                    </div>
                 </div>
             </div>
         </a>
     </div>
-    <div class="col-sm-6 col-lg-3">
+
+    <div class="col-sm-6 col-xl-3">
         <a href="{{ url_for('tasks.list_tasks', filter='overdue') }}" class="text-decoration-none">
-            <div class="card border-0 shadow-sm h-100 stat-card">
-                <div class="card-body">
-                    <div class="stat-label">Overdue</div>
-                    <div class="stat-value {% if counts.overdue > 0 %}text-danger{% endif %}">{{ counts.overdue }}</div>
-                    <div class="text-muted small mt-1">Past deadline</div>
+            <div class="card card-hover h-100 stat-card">
+                <div class="card-body d-flex align-items-center justify-content-between p-4">
+                    <div>
+                        <div class="stat-label">Overdue</div>
+                        <div class="stat-value {% if counts.overdue > 0 %}text-danger{% endif %}">{{ counts.overdue }}</div>
+                        <div class="x-small text-muted mt-1">Past deadline</div>
+                    </div>
+                    <div class="stat-icon stat-icon-red">
+                        <i class="bi bi-exclamation-triangle"></i>
+                    </div>
+                </div>
+            </div>
+        </a>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <a href="{{ url_for('tasks.list_tasks') }}" class="text-decoration-none">
+            <div class="card card-hover h-100 stat-card">
+                <div class="card-body d-flex align-items-center justify-content-between p-4">
+                    <div>
+                        <div class="stat-label">High Priority</div>
+                        <div class="stat-value">{{ counts.high_priority }}</div>
+                        <div class="x-small text-muted mt-1">Active effective priority</div>
+                    </div>
+                    <div class="stat-icon stat-icon-amber">
+                        <i class="bi bi-flag"></i>
+                    </div>
                 </div>
             </div>
         </a>
     </div>
 </div>
 
-<!-- Module 4: What Should I Do Now? -->
-<section class="card border-0 shadow-sm mb-4 recommendation-shell" id="what-next">
+<!-- What Should I Do Now? (Module 4 Recommendation Engine) -->
+<section class="card mb-4 recommendation-shell" id="what-next">
     <div class="card-body p-4">
         <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
             <div>
@@ -75,7 +102,7 @@
                     What Should I Do Now?
                 </h2>
                 <p class="text-muted small mb-0">
-                    Tell TaskFlow how many minutes you have free and it will recommend the best fitting task using transparent rules.
+                    Enter your free time to find the most suitable active task using transparent priority and deadline rules.
                 </p>
             </div>
             {% if recommendation_outcome %}
@@ -199,11 +226,11 @@
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                         <div class="d-flex flex-wrap align-items-center gap-2">
                             <span class="badge text-bg-primary">Recommended Next</span>
-                            <span class="badge rounded-pill text-bg-light border">{{ t.category }}</span>
+                            <span class="badge rounded-pill category-badge">{{ t.category }}</span>
                             {% if t.status == 'In Progress' %}
-                                <span class="badge text-bg-info-subtle text-info-emphasis border">In Progress</span>
+                                <span class="badge badge-status-progress">In Progress</span>
                             {% else %}
-                                <span class="badge text-bg-secondary-subtle text-secondary-emphasis border">Pending</span>
+                                <span class="badge badge-status-pending">Pending</span>
                             {% endif %}
                         </div>
                         <span class="small text-muted">
@@ -241,7 +268,7 @@
                                         <span class="badge badge-priority-low">Low</span>
                                     {% endif %}
                                     {% if t.is_priority_overridden %}
-                                        <span class="badge text-bg-dark override-chip">Override</span>
+                                        <span class="badge override-chip">Override</span>
                                     {% endif %}
                                 </div>
                             </div>
@@ -253,7 +280,7 @@
                                     {% if t.deadline %}
                                         {{ t.deadline.strftime('%b %d, %I:%M %p') }}
                                         {% if rec.is_overdue %}
-                                            <span class="badge text-bg-danger ms-1">Overdue</span>
+                                            <span class="badge badge-priority-high ms-1">Overdue</span>
                                         {% endif %}
                                     {% else %}
                                         No deadline
@@ -279,12 +306,15 @@
 
                     <div class="recommendation-reason p-3 mb-3">
                         <div class="small fw-semibold mb-1">
-                            <i class="bi bi-chat-left-text me-1 text-primary"></i> Why this task?
+                            <i class="bi bi-chat-left-text me-1"></i> Why this task?
                         </div>
                         <p class="small mb-0">{{ rec.explanation }}</p>
                     </div>
 
                     <div class="d-flex flex-wrap gap-2">
+                        <a href="{{ url_for('focus.index', task_id=t.id) }}" class="btn btn-primary">
+                            <i class="bi bi-play-fill me-1"></i> Start Focus Session
+                        </a>
                         <form method="POST" action="{{ url_for('main.recommend') }}">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <input type="hidden" name="available_minutes" value="{{ recommendation_outcome.available_minutes }}">
@@ -329,42 +359,93 @@
     </div>
 </section>
 
-<div class="card border-0 shadow-sm">
-    <div class="card-body p-4">
-        <h2 class="h5 fw-bold mb-3">Build Roadmap</h2>
-        <p class="text-muted small mb-3">
-            We are building TaskFlow one module at a time. Here is where we are:
-        </p>
-        <div class="list-group list-group-flush">
-            <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-check-circle-fill text-success me-2"></i>Module 1: Authentication &amp; Project Setup</span>
-                <span class="badge text-bg-success">Active</span>
-            </div>
-            <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-check-circle-fill text-success me-2"></i>Module 2: Task Management (Add, Edit, Delete, Filter)</span>
-                <span class="badge text-bg-success">Active</span>
-            </div>
-            <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-check-circle-fill text-success me-2"></i>Module 3: Automatic Priority Calculation</span>
-                <span class="badge text-bg-success">Active</span>
-            </div>
-            <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-check-circle-fill text-success me-2"></i>Module 4: "What Should I Do Now?" Recommendation</span>
-                <span class="badge text-bg-success">Active</span>
-            </div>
-            <div class="list-group-item px-0 d-flex justify-content-between align-items-center text-muted">
-                <span><i class="bi bi-circle me-2"></i>Module 5: Focus Mode &amp; Work Sessions</span>
-                <span class="badge text-bg-light text-muted">Next</span>
-            </div>
-            <div class="list-group-item px-0 d-flex justify-content-between align-items-center text-muted">
-                <span><i class="bi bi-circle me-2"></i>Module 6: In-App &amp; Browser Notifications</span>
-                <span class="badge text-bg-light text-muted">Planned</span>
-            </div>
-            <div class="list-group-item px-0 d-flex justify-content-between align-items-center text-muted">
-                <span><i class="bi bi-circle me-2"></i>Module 7: Analytics with Chart.js</span>
-                <span class="badge text-bg-light text-muted">Planned</span>
-            </div>
+<!-- Recent Task Activity (real database rows only) -->
+<section class="card task-table-card">
+    <div class="card-body p-4 pb-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <h2 class="h5 fw-bold mb-0">Recent Task Activity</h2>
+            <p class="text-muted small mb-0">Your most recently updated tasks and recorded focus time.</p>
         </div>
+        <a href="{{ url_for('tasks.list_tasks') }}" class="btn btn-sm btn-outline-secondary">
+            View All Tasks
+        </a>
     </div>
-</div>
+
+    {% if recent_tasks %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 task-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Task</th>
+                        <th scope="col">Effective Priority</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Focus Time</th>
+                        <th scope="col" class="text-end">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for task in recent_tasks %}
+                        <tr>
+                            <td>
+                                <div class="task-title {% if task.status == 'Completed' %}text-decoration-line-through text-muted{% endif %}">
+                                    {{ task.title }}
+                                </div>
+                                <div class="x-small text-muted">{{ task.category }}</div>
+                            </td>
+                            <td>
+                                {% if task.status == 'Completed' %}
+                                    <span class="badge text-bg-light border text-muted">Inactive</span>
+                                {% elif task.effective_priority == 'High' %}
+                                    <span class="badge badge-priority-high">High</span>
+                                {% elif task.effective_priority == 'Medium' %}
+                                    <span class="badge badge-priority-medium">Medium</span>
+                                {% else %}
+                                    <span class="badge badge-priority-low">Low</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if task.status == 'Completed' %}
+                                    <span class="badge badge-status-completed">Completed</span>
+                                {% elif task.status == 'In Progress' %}
+                                    <span class="badge badge-status-progress">In Progress</span>
+                                {% else %}
+                                    <span class="badge badge-status-pending">Pending</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-nowrap">
+                                {% set secs = focus_map.get(task.id, 0) %}
+                                {% if secs > 0 %}
+                                    <span class="badge badge-focus-time">{{ format_duration_human(secs) }}</span>
+                                {% else %}
+                                    <span class="text-muted small">—</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end text-nowrap">
+                                {% if task.status != 'Completed' %}
+                                    <a href="{{ url_for('focus.index', task_id=task.id) }}" class="btn btn-sm btn-outline-primary me-1">
+                                        <i class="bi bi-play-fill"></i> Focus
+                                    </a>
+                                {% endif %}
+                                <a href="{{ url_for('tasks.edit', task_id=task.id) }}" class="btn btn-sm btn-outline-secondary">
+                                    Edit
+                                </a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="card-body text-center py-5">
+            <div class="empty-icon mx-auto mb-3">
+                <i class="bi bi-clipboard2-plus"></i>
+            </div>
+            <h3 class="h6 fw-bold mb-1">No tasks yet</h3>
+            <p class="text-muted small mb-3">Create your first task to start organizing and focusing.</p>
+            <a href="{{ url_for('tasks.create') }}" class="btn btn-primary btn-sm">
+                <i class="bi bi-plus-lg me-1"></i> Add Task
+            </a>
+        </div>
+    {% endif %}
+</section>
 {% endblock %}

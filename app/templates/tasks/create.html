@@ -7,11 +7,11 @@
     <a href="{{ url_for('tasks.list_tasks') }}" class="text-decoration-none small text-muted">
         <i class="bi bi-arrow-left me-1"></i> Back to Tasks
     </a>
-    <h1 class="h3 fw-bold mt-2 mb-1">Add New Task</h1>
-    <p class="text-muted mb-0">Fill in the details below to add a task to your private workspace.</p>
+    <h1 class="page-title mt-2 mb-1">Add New Task</h1>
+    <p class="page-subtitle mb-0">Fill in the details below to add a task to your private workspace.</p>
 </div>
 
-<div class="card border-0 shadow-sm form-card">
+<div class="card form-card">
     <div class="card-body p-4">
         {% set form_action = url_for('tasks.create') %}
         {% set submit_label = 'Add Task' %}

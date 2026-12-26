@@ -34,6 +34,13 @@ class User(UserMixin, db.Model):
         cascade="all, delete-orphan",
     )
 
+    # One User can own multiple Focus Mode WorkSession records.
+    work_sessions = db.relationship(
+        "WorkSession",
+        back_populates="owner",
+        cascade="all, delete-orphan",
+    )
+
     def set_password(self, raw_password: str) -> None:
         """Hash and store the user's password securely (never store plain text)."""
         self.password_hash = generate_password_hash(raw_password)

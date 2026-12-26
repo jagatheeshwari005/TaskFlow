@@ -3,11 +3,11 @@
 {% block title %}My Tasks · TaskFlow{% endblock %}
 
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
     <div>
-        <h1 class="h3 fw-bold mb-1">My Tasks</h1>
-        <p class="text-muted mb-0">
-            Tasks are ordered automatically by active effective priority, score, and deadline.
+        <h1 class="page-title mb-1">My Tasks</h1>
+        <p class="page-subtitle mb-0">
+            Ordered automatically by active effective priority, score, and deadline.
         </p>
     </div>
     <a href="{{ url_for('tasks.create') }}" class="btn btn-primary">
@@ -38,7 +38,7 @@
 </div>
 
 {% if tasks %}
-<div class="card border-0 shadow-sm task-table-card">
+<div class="card task-table-card">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0 task-table">
             <thead>
@@ -47,7 +47,7 @@
                     <th scope="col">Priority</th>
                     <th scope="col">Deadline</th>
                     <th scope="col">Importance</th>
-                    <th scope="col">Est. Time</th>
+                    <th scope="col">Time &amp; Focus</th>
                     <th scope="col">Status</th>
                     <th scope="col" class="text-end">Actions</th>
                 </tr>
@@ -55,13 +55,14 @@
             <tbody>
                 {% for task in tasks %}
                 {% set p = priority_map[task.id] %}
+                {% set focused_secs = focus_map.get(task.id, 0) %}
                 <tr class="{% if task.is_overdue %}task-row-overdue{% elif task.status == 'Completed' %}task-row-completed{% endif %}">
                     <td class="task-col-main">
                         <div class="d-flex flex-wrap align-items-center gap-2">
                             <span class="task-title {% if task.status == 'Completed' %}text-decoration-line-through text-muted{% endif %}">
                                 {{ task.title }}
                             </span>
-                            <span class="badge rounded-pill text-bg-light border category-badge">
+                            <span class="badge rounded-pill category-badge">
                                 {{ task.category }}
                             </span>
                         </div>
@@ -89,7 +90,7 @@
                                     <span class="badge badge-priority-low">Low</span>
                                 {% endif %}
                                 {% if task.is_priority_overridden %}
-                                    <span class="badge text-bg-dark override-chip">Override</span>
+                                    <span class="badge override-chip">Override</span>
                                 {% endif %}
                             </div>
                             <div class="text-muted x-small mt-1">
@@ -116,7 +117,7 @@
                                         </option>
                                     {% endfor %}
                                 </select>
-                                <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2" title="Save priority preference">
+                                <button type="submit" class="btn btn-sm btn-outline-secondary py-1 px-2" title="Save priority preference">
                                     Save
                                 </button>
                             </form>
@@ -145,7 +146,7 @@
                                 {{ task.deadline.strftime('%I:%M %p') }}
                             </div>
                             {% if task.is_overdue %}
-                                <span class="badge text-bg-danger mt-1">
+                                <span class="badge badge-priority-high mt-1">
                                     <i class="bi bi-exclamation-triangle-fill me-1"></i>Overdue
                                 </span>
                             {% endif %}
@@ -162,22 +163,37 @@
                             <span class="badge badge-importance-low">Low</span>
                         {% endif %}
                     </td>
-                    <td class="small text-muted text-nowrap">
-                        {{ task.formatted_duration }}
+                    <td class="small text-nowrap">
+                        <div class="text-muted">Est: {{ task.formatted_duration }}</div>
+                        {% if focused_secs > 0 %}
+                            <span class="badge badge-focus-time mt-1">
+                                <i class="bi bi-stopwatch me-1"></i>{{ format_duration_human(focused_secs) }}
+                            </span>
+                        {% endif %}
                     </td>
                     <td>
                         {% if task.status == 'Completed' %}
-                            <span class="badge text-bg-success">Completed</span>
+                            <span class="badge badge-status-completed">Completed</span>
                         {% elif task.status == 'In Progress' %}
-                            <span class="badge text-bg-primary">In Progress</span>
+                            <span class="badge badge-status-progress">In Progress</span>
                         {% else %}
-                            <span class="badge text-bg-secondary">Pending</span>
+                            <span class="badge badge-status-pending">Pending</span>
                         {% endif %}
                     </td>
                     <td class="text-end text-nowrap">
+                        {% if task.status != 'Completed' %}
+                            <a
+                                href="{{ url_for('focus.index', task_id=task.id) }}"
+                                class="btn btn-sm btn-outline-primary me-1"
+                                aria-label="Focus on {{ task.title }}"
+                                title="Start Focus Session"
+                            >
+                                <i class="bi bi-play-fill"></i> Focus
+                            </a>
+                        {% endif %}
                         <a
                             href="{{ url_for('tasks.edit', task_id=task.id) }}"
-                            class="btn btn-sm btn-outline-primary me-1"
+                            class="btn btn-sm btn-outline-secondary me-1"
                             aria-label="Edit {{ task.title }}"
                         >
                             <i class="bi bi-pencil"></i> Edit
@@ -201,7 +217,7 @@
     </div>
 </div>
 {% else %}
-<div class="card border-0 shadow-sm">
+<div class="card">
     <div class="card-body empty-state text-center py-5 px-3">
         <div class="empty-icon mx-auto mb-3">
             <i class="bi bi-clipboard2-check"></i>

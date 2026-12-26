@@ -71,6 +71,13 @@ class Task(db.Model):
     # Many tasks belong to one User.
     owner = db.relationship("User", back_populates="tasks")
 
+    # One Task can have multiple Focus Mode work sessions.
+    work_sessions = db.relationship(
+        "WorkSession",
+        back_populates="task",
+        cascade="all, delete-orphan",
+    )
+
     @property
     def is_overdue(self) -> bool:
         """Return True when the deadline has passed and the task is not completed."""

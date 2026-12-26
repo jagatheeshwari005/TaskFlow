@@ -3,6 +3,9 @@
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required
 
+from app.extensions import db
+from app.models.task import Task
+from app.services.focus_service import format_duration_human, get_task_focus_seconds_map
 from app.services.recommendation_service import (
     QUICK_TIME_PRESETS,
     parse_available_minutes,
@@ -45,19 +48,38 @@ def home():
     return redirect(url_for("auth.login"))
 
 
+def _get_dashboard_context(
+    user,
+    available_minutes_input: str = "",
+    recommendation_outcome=None,
+) -> dict:
+    """Build real dashboard data (no fake stats) for the logged-in user."""
+    counts = get_task_counts(user.id)
+    recent_tasks = (
+        db.session.query(Task)
+        .filter(Task.user_id == user.id)
+        .order_by(Task.updated_at.desc(), Task.id.desc())
+        .limit(5)
+        .all()
+    )
+    focus_map = get_task_focus_seconds_map(user.id)
+    return {
+        "user": user,
+        "counts": counts,
+        "recent_tasks": recent_tasks,
+        "focus_map": focus_map,
+        "format_duration_human": format_duration_human,
+        "time_presets": QUICK_TIME_PRESETS,
+        "available_minutes_input": available_minutes_input,
+        "recommendation_outcome": recommendation_outcome,
+    }
+
+
 @main_bp.route("/dashboard")
 @login_required
 def dashboard():
     """Protected dashboard page scoped strictly to the logged-in user."""
-    counts = get_task_counts(current_user.id)
-    return render_template(
-        "dashboard/index.html",
-        user=current_user,
-        counts=counts,
-        time_presets=QUICK_TIME_PRESETS,
-        available_minutes_input="",
-        recommendation_outcome=None,
-    )
+    return render_template("dashboard/index.html", **_get_dashboard_context(current_user))
 
 
 @main_bp.route("/dashboard/recommend", methods=["POST"])
@@ -68,18 +90,17 @@ def recommend():
     action = (request.form.get("action") or "find").strip().lower()
 
     available_minutes, error = parse_available_minutes(raw_minutes)
-    counts = get_task_counts(current_user.id)
 
     if error:
         flash(error, "danger")
         return (
             render_template(
                 "dashboard/index.html",
-                user=current_user,
-                counts=counts,
-                time_presets=QUICK_TIME_PRESETS,
-                available_minutes_input=raw_minutes.strip(),
-                recommendation_outcome=None,
+                **_get_dashboard_context(
+                    current_user,
+                    available_minutes_input=raw_minutes.strip(),
+                    recommendation_outcome=None,
+                ),
             ),
             400,
         )
@@ -98,9 +119,9 @@ def recommend():
 
     return render_template(
         "dashboard/index.html",
-        user=current_user,
-        counts=counts,
-        time_presets=QUICK_TIME_PRESETS,
-        available_minutes_input=str(available_minutes),
-        recommendation_outcome=outcome,
+        **_get_dashboard_context(
+            current_user,
+            available_minutes_input=str(available_minutes),
+            recommendation_outcome=outcome,
+        ),
     )

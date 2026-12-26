@@ -9,6 +9,7 @@ from app.models.task import (
     SUGGESTED_CATEGORIES,
     TASK_STATUSES,
 )
+from app.services.focus_service import format_duration_human, get_task_focus_seconds_map
 from app.services.task_service import (
     create_task,
     default_form_values,
@@ -34,6 +35,7 @@ def list_tasks():
         current_user.id, requested_filter
     )
     counts = get_task_counts(current_user.id)
+    focus_map = get_task_focus_seconds_map(current_user.id)
 
     return render_template(
         "tasks/index.html",
@@ -42,6 +44,8 @@ def list_tasks():
         counts=counts,
         priority_map=priority_map,
         priority_levels=PRIORITY_LEVELS,
+        focus_map=focus_map,
+        format_duration_human=format_duration_human,
     )
 
 

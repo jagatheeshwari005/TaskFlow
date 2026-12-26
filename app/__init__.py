@@ -67,7 +67,7 @@ def create_app(config_class=Config):
     csrf.init_app(app)
 
     # Import models so SQLAlchemy registers tables and Flask-Login user loader
-    from app.models import Task, User  # noqa: F401
+    from app.models import Task, User, WorkSession  # noqa: F401
 
     @login_manager.user_loader
     def load_user(user_id):
@@ -79,14 +79,27 @@ def create_app(config_class=Config):
         except (TypeError, ValueError):
             return None
 
+    # Expose whether the logged-in user has an active focus session for the sidebar badge.
+    @app.context_processor
+    def inject_sidebar_state():
+        from flask_login import current_user
+
+        if current_user.is_authenticated:
+            from app.services.focus_service import get_active_session_for_user
+
+            return {"sidebar_active_focus": get_active_session_for_user(current_user.id)}
+        return {"sidebar_active_focus": None}
+
     # Register route blueprints
     from app.routes.auth import auth_bp
+    from app.routes.focus import focus_bp
     from app.routes.main import main_bp
     from app.routes.tasks import tasks_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(main_bp)
     app.register_blueprint(tasks_bp)
+    app.register_blueprint(focus_bp)
 
     # Safely create any missing tables and migrate new columns without deleting data.
     with app.app_context():
