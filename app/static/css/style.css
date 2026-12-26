@@ -370,6 +370,46 @@ body {
     min-width: 190px;
 }
 
+/* Module 4: What Should I Do Now? recommendation section */
+.recommendation-shell {
+    border-radius: 14px;
+}
+
+.recommended-card {
+    background: linear-gradient(135deg, #f8fbff 0%, #ffffff 100%);
+    border: 1px solid #bfdbfe;
+    border-radius: 12px;
+}
+
+.meta-tile {
+    background: #f9fafb;
+    border: 1px solid var(--tf-border);
+    border-radius: 10px;
+    padding: 0.65rem 0.8rem;
+    height: 100%;
+}
+
+.meta-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--tf-muted);
+    margin-bottom: 0.2rem;
+}
+
+.meta-value {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--tf-text);
+}
+
+.recommendation-reason {
+    background: var(--tf-primary-soft);
+    border-left: 3px solid var(--tf-primary);
+    border-radius: 8px;
+}
+
 .empty-icon {
     width: 60px;
     height: 60px;

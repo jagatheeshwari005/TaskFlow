@@ -6,7 +6,7 @@
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
     <div>
         <h1 class="h3 fw-bold mb-1">Hello, {{ user.username }}</h1>
-        <p class="text-muted mb-0">Manage your personal tasks and track what is pending or overdue.</p>
+        <p class="text-muted mb-0">Manage your personal tasks and decide what to tackle next.</p>
     </div>
     <div class="d-flex gap-2">
         <a href="{{ url_for('tasks.create') }}" class="btn btn-primary">
@@ -65,6 +65,270 @@
     </div>
 </div>
 
+<!-- Module 4: What Should I Do Now? -->
+<section class="card border-0 shadow-sm mb-4 recommendation-shell" id="what-next">
+    <div class="card-body p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+            <div>
+                <h2 class="h5 fw-bold mb-1">
+                    <i class="bi bi-lightning-charge-fill text-primary me-1"></i>
+                    What Should I Do Now?
+                </h2>
+                <p class="text-muted small mb-0">
+                    Tell TaskFlow how many minutes you have free and it will recommend the best fitting task using transparent rules.
+                </p>
+            </div>
+            {% if recommendation_outcome %}
+                <a href="{{ url_for('main.dashboard') }}" class="btn btn-sm btn-outline-secondary">
+                    Clear
+                </a>
+            {% endif %}
+        </div>
+
+        <form method="POST" action="{{ url_for('main.recommend') }}" class="recommend-form" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="find">
+
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                <span class="small text-muted fw-medium me-1">Quick pick:</span>
+                {% for preset in time_presets %}
+                    <button
+                        type="button"
+                        class="btn btn-sm preset-time-btn {% if available_minutes_input == preset|string %}btn-primary{% else %}btn-outline-primary{% endif %}"
+                        data-time-preset="{{ preset }}"
+                    >
+                        {{ preset }} min
+                    </button>
+                {% endfor %}
+            </div>
+
+            <div class="row g-2 align-items-end">
+                <div class="col-sm-6 col-md-4">
+                    <label for="available_minutes" class="form-label small fw-medium mb-1">
+                        Available Time (minutes)
+                    </label>
+                    <input
+                        type="number"
+                        class="form-control"
+                        id="available_minutes"
+                        name="available_minutes"
+                        min="1"
+                        max="1440"
+                        step="1"
+                        value="{{ available_minutes_input }}"
+                        placeholder="e.g. 30"
+                        required
+                    >
+                </div>
+                <div class="col-sm-6 col-md-auto">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-compass me-1"></i> Find My Next Task
+                    </button>
+                </div>
+            </div>
+        </form>
+
+        {% if recommendation_outcome %}
+            <hr class="my-4">
+
+            {% if recommendation_outcome.status == 'no_pending_tasks' %}
+                <div class="text-center py-4">
+                    <div class="empty-icon mx-auto mb-3">
+                        <i class="bi bi-check2-circle"></i>
+                    </div>
+                    <h3 class="h6 fw-bold mb-1">You have no pending tasks</h3>
+                    <p class="text-muted small mb-3">
+                        Everything is done or your task list is empty. Add a new task to get a recommendation.
+                    </p>
+                    <a href="{{ url_for('tasks.create') }}" class="btn btn-sm btn-primary">
+                        <i class="bi bi-plus-lg me-1"></i> Add Task
+                    </a>
+                </div>
+
+            {% elif recommendation_outcome.status == 'none_fit' %}
+                <div class="alert alert-warning mb-3" role="status">
+                    <i class="bi bi-hourglass-split me-1"></i>
+                    <strong>No suitable task found for your available time.</strong>
+                    None of your active tasks fit within {{ recommendation_outcome.available_minutes }} minutes.
+                </div>
+
+                {% if recommendation_outcome.longer_tasks %}
+                    <button
+                        class="btn btn-sm btn-outline-secondary"
+                        type="button"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#longerTasksList"
+                        aria-expanded="false"
+                        aria-controls="longerTasksList"
+                    >
+                        <i class="bi bi-clock-history me-1"></i>
+                        View {{ recommendation_outcome.longer_tasks|length }} task(s) that need more time
+                    </button>
+                    <div class="collapse mt-3" id="longerTasksList">
+                        <div class="list-group">
+                            {% for task in recommendation_outcome.longer_tasks %}
+                                <div class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                    <div>
+                                        <div class="fw-semibold">{{ task.title }}</div>
+                                        <div class="small text-muted">
+                                            Estimated: <strong>{{ task.formatted_duration }}</strong>
+                                            · Too long for {{ recommendation_outcome.available_minutes }} min
+                                            ({{ task.estimated_duration - recommendation_outcome.available_minutes }} min over)
+                                        </div>
+                                    </div>
+                                    <a href="{{ url_for('tasks.edit', task_id=task.id) }}" class="btn btn-sm btn-outline-primary">
+                                        Edit Task
+                                    </a>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endif %}
+
+            {% elif recommendation_outcome.status == 'recommended' %}
+                {% set rec = recommendation_outcome.recommendation %}
+                {% set t = rec.task %}
+
+                {% if recommendation_outcome.notice %}
+                    <div class="alert alert-info py-2 small mb-3" role="status">
+                        <i class="bi bi-info-circle me-1"></i>{{ recommendation_outcome.notice }}
+                    </div>
+                {% endif %}
+
+                <div class="recommended-card p-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <span class="badge text-bg-primary">Recommended Next</span>
+                            <span class="badge rounded-pill text-bg-light border">{{ t.category }}</span>
+                            {% if t.status == 'In Progress' %}
+                                <span class="badge text-bg-info-subtle text-info-emphasis border">In Progress</span>
+                            {% else %}
+                                <span class="badge text-bg-secondary-subtle text-secondary-emphasis border">Pending</span>
+                            {% endif %}
+                        </div>
+                        <span class="small text-muted">
+                            Option {{ recommendation_outcome.shown_position }} of {{ recommendation_outcome.total_fitting }}
+                            · Score: <strong>{{ rec.score }} pts</strong>
+                        </span>
+                    </div>
+
+                    <h3 class="h4 fw-bold mb-2">{{ t.title }}</h3>
+
+                    <p class="text-muted mb-3">
+                        {% if t.description %}
+                            {{ t.description }}
+                        {% else %}
+                            <em>No description added for this task.</em>
+                        {% endif %}
+                    </p>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-sm-6 col-lg-3">
+                            <div class="meta-tile">
+                                <div class="meta-label">Estimated Duration</div>
+                                <div class="meta-value">{{ t.formatted_duration if t.estimated_duration else 'Not set' }}</div>
+                            </div>
+                        </div>
+                        <div class="col-sm-6 col-lg-3">
+                            <div class="meta-tile">
+                                <div class="meta-label">Effective Priority</div>
+                                <div class="meta-value d-flex align-items-center gap-1">
+                                    {% if rec.effective_priority == 'High' %}
+                                        <span class="badge badge-priority-high">High</span>
+                                    {% elif rec.effective_priority == 'Medium' %}
+                                        <span class="badge badge-priority-medium">Medium</span>
+                                    {% else %}
+                                        <span class="badge badge-priority-low">Low</span>
+                                    {% endif %}
+                                    {% if t.is_priority_overridden %}
+                                        <span class="badge text-bg-dark override-chip">Override</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-sm-6 col-lg-3">
+                            <div class="meta-tile">
+                                <div class="meta-label">Deadline</div>
+                                <div class="meta-value {% if rec.is_overdue %}text-danger{% endif %}">
+                                    {% if t.deadline %}
+                                        {{ t.deadline.strftime('%b %d, %I:%M %p') }}
+                                        {% if rec.is_overdue %}
+                                            <span class="badge text-bg-danger ms-1">Overdue</span>
+                                        {% endif %}
+                                    {% else %}
+                                        No deadline
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-sm-6 col-lg-3">
+                            <div class="meta-tile">
+                                <div class="meta-label">Remaining Time</div>
+                                <div class="meta-value text-success">
+                                    {% if rec.remaining_minutes is none %}
+                                        Duration not set
+                                    {% elif rec.remaining_minutes == 0 %}
+                                        Exact fit (0 min left)
+                                    {% else %}
+                                        {{ rec.remaining_minutes }} min left
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="recommendation-reason p-3 mb-3">
+                        <div class="small fw-semibold mb-1">
+                            <i class="bi bi-chat-left-text me-1 text-primary"></i> Why this task?
+                        </div>
+                        <p class="small mb-0">{{ rec.explanation }}</p>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2">
+                        <form method="POST" action="{{ url_for('main.recommend') }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="available_minutes" value="{{ recommendation_outcome.available_minutes }}">
+                            <input type="hidden" name="action" value="next">
+                            <button type="submit" class="btn btn-outline-primary">
+                                <i class="bi bi-arrow-repeat me-1"></i> Suggest Another Task
+                            </button>
+                        </form>
+                        <a href="{{ url_for('tasks.edit', task_id=t.id) }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-pencil me-1"></i> Edit Task
+                        </a>
+                    </div>
+                </div>
+
+                {% if recommendation_outcome.longer_tasks %}
+                    <div class="mt-3">
+                        <button
+                            class="btn btn-link btn-sm p-0 text-decoration-none text-muted"
+                            type="button"
+                            data-bs-toggle="collapse"
+                            data-bs-target="#longerTasksList"
+                            aria-expanded="false"
+                            aria-controls="longerTasksList"
+                        >
+                            <i class="bi bi-clock-history me-1"></i>
+                            {{ recommendation_outcome.longer_tasks|length }} other task(s) exceed {{ recommendation_outcome.available_minutes }} minutes
+                        </button>
+                        <div class="collapse mt-2" id="longerTasksList">
+                            <div class="list-group list-group-flush border rounded">
+                                {% for task in recommendation_outcome.longer_tasks %}
+                                    <div class="list-group-item d-flex justify-content-between align-items-center small">
+                                        <span>{{ task.title }}</span>
+                                        <span class="text-muted">{{ task.formatted_duration }} (too long)</span>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+            {% endif %}
+        {% endif %}
+    </div>
+</section>
+
 <div class="card border-0 shadow-sm">
     <div class="card-body p-4">
         <h2 class="h5 fw-bold mb-3">Build Roadmap</h2>
@@ -84,13 +348,13 @@
                 <span><i class="bi bi-check-circle-fill text-success me-2"></i>Module 3: Automatic Priority Calculation</span>
                 <span class="badge text-bg-success">Active</span>
             </div>
-            <div class="list-group-item px-0 d-flex justify-content-between align-items-center text-muted">
-                <span><i class="bi bi-circle me-2"></i>Module 4: "What Should I Do Now?" Recommendation</span>
-                <span class="badge text-bg-light text-muted">Next</span>
+            <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-check-circle-fill text-success me-2"></i>Module 4: "What Should I Do Now?" Recommendation</span>
+                <span class="badge text-bg-success">Active</span>
             </div>
             <div class="list-group-item px-0 d-flex justify-content-between align-items-center text-muted">
                 <span><i class="bi bi-circle me-2"></i>Module 5: Focus Mode &amp; Work Sessions</span>
-                <span class="badge text-bg-light text-muted">Planned</span>
+                <span class="badge text-bg-light text-muted">Next</span>
             </div>
             <div class="list-group-item px-0 d-flex justify-content-between align-items-center text-muted">
                 <span><i class="bi bi-circle me-2"></i>Module 6: In-App &amp; Browser Notifications</span>

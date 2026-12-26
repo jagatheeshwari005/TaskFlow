@@ -60,4 +60,30 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         });
     }
+
+    // Module 4: Quick-pick available time buttons on the dashboard
+    const minutesInput = document.getElementById("available_minutes");
+    const presetButtons = document.querySelectorAll("[data-time-preset]");
+    if (minutesInput && presetButtons.length > 0) {
+        const syncActivePreset = (value) => {
+            presetButtons.forEach((btn) => {
+                const isMatch = btn.getAttribute("data-time-preset") === String(value).trim();
+                btn.classList.toggle("btn-primary", isMatch);
+                btn.classList.toggle("btn-outline-primary", !isMatch);
+            });
+        };
+
+        presetButtons.forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const value = btn.getAttribute("data-time-preset");
+                minutesInput.value = value;
+                syncActivePreset(value);
+                minutesInput.focus();
+            });
+        });
+
+        minutesInput.addEventListener("input", () => {
+            syncActivePreset(minutesInput.value);
+        });
+    }
 });

@@ -44,12 +44,14 @@
                     <i class="bi bi-list-task"></i>
                     <span>Tasks</span>
                 </a>
-                <div class="nav-section-label">Planned Modules</div>
-                <div class="nav-item disabled" title="Available in Module 4">
+                <a
+                    href="{{ url_for('main.dashboard') }}#what-next"
+                    class="nav-item {% if request.endpoint == 'main.recommend' %}active{% endif %}"
+                >
                     <i class="bi bi-lightning-charge"></i>
                     <span>What Next?</span>
-                    <small class="ms-auto badge bg-light text-muted">M4</small>
-                </div>
+                </a>
+                <div class="nav-section-label">Planned Modules</div>
                 <div class="nav-item disabled" title="Available in Module 5">
                     <i class="bi bi-stopwatch"></i>
                     <span>Focus Mode</span>
