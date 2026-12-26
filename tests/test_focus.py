@@ -302,7 +302,7 @@ def test_navigation_and_only_implemented_sidebar_links(client, app):
         assert b"My Tasks" in res.data
         assert b"Recommendations" in res.data
         assert b"Focus Mode" in res.data
-        # Unimplemented Modules 6 & 7 must NOT appear as clickable links
+        assert b"Notifications" in res.data
+        assert b"Settings" in res.data
+        # Unimplemented Module 7 (Analytics) must NOT appear as a clickable link
         assert b'href="/analytics"' not in res.data
-        assert b'href="/notifications"' not in res.data
-        assert b'href="/settings"' not in res.data

@@ -1,16 +1,14 @@
 {% extends "base.html" %}
 
 {% block title %}Edit Task · TaskFlow{% endblock %}
+{% block header_title %}Edit Task{% endblock %}
+{% block header_subtitle %}Update details and review priority for {{ task.title }}{% endblock %}
 
 {% block content %}
-<div class="mb-4">
+<div class="mb-3">
     <a href="{{ url_for('tasks.list_tasks') }}" class="text-decoration-none small text-muted">
-        <i class="bi bi-arrow-left me-1"></i> Back to Tasks
+        <i class="bi bi-arrow-left me-1"></i> Back to My Tasks
     </a>
-    <h1 class="page-title mt-2 mb-1">Edit Task</h1>
-    <p class="page-subtitle mb-0">
-        Update details for <strong>{{ task.title }}</strong>.
-    </p>
 </div>
 
 <!-- Automatic Priority Summary -->

@@ -23,6 +23,14 @@ class Config:
     REMEMBER_COOKIE_HTTPONLY = True
     WTF_CSRF_ENABLED = True
 
+    # Background deadline reminder scheduler
+    REMINDER_SCHEDULER_ENABLED = (
+        os.getenv("REMINDER_SCHEDULER_ENABLED", "true").lower() == "true"
+    )
+    REMINDER_POLL_INTERVAL_SECONDS = int(
+        os.getenv("REMINDER_POLL_INTERVAL_SECONDS", "60")
+    )
+
 
 class TestConfig(Config):
     """Configuration used by automated tests (isolated in-memory database)."""
@@ -31,3 +39,4 @@ class TestConfig(Config):
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
     WTF_CSRF_ENABLED = False
     SECRET_KEY = "test-secret-key"
+    REMINDER_SCHEDULER_ENABLED = False

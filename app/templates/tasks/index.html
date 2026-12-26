@@ -1,21 +1,12 @@
 {% extends "base.html" %}
 
 {% block title %}My Tasks · TaskFlow{% endblock %}
+{% block header_title %}My Tasks{% endblock %}
+{% block header_subtitle %}Ordered automatically by active effective priority, score, and deadline{% endblock %}
 
 {% block content %}
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
-    <div>
-        <h1 class="page-title mb-1">My Tasks</h1>
-        <p class="page-subtitle mb-0">
-            Ordered automatically by active effective priority, score, and deadline.
-        </p>
-    </div>
-    <a href="{{ url_for('tasks.create') }}" class="btn btn-primary">
-        <i class="bi bi-plus-lg me-1"></i> Add Task
-    </a>
-</div>
-
-<!-- Filter Bar -->
+    <!-- Filter Bar -->
 {% set filters = [
     ('all', 'All Tasks', counts.all),
     ('pending', 'Pending', counts.pending),
@@ -23,7 +14,7 @@
     ('completed', 'Completed', counts.completed),
     ('overdue', 'Overdue', counts.overdue),
 ] %}
-<div class="filter-bar mb-4" role="tablist" aria-label="Filter tasks">
+<div class="filter-bar" role="tablist" aria-label="Filter tasks">
     {% for key, label, count in filters %}
         <a
             href="{{ url_for('tasks.list_tasks', filter=key) }}"
@@ -35,6 +26,10 @@
             <span class="filter-count">{{ count }}</span>
         </a>
     {% endfor %}
+</div>
+    <a href="{{ url_for('tasks.create') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i> Add Task
+    </a>
 </div>
 
 {% if tasks %}

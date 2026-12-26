@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+
+{% block title %}Notifications · TaskFlow{% endblock %}
+{% block header_title %}Notifications{% endblock %}
+{% block header_subtitle %}Stay ahead of upcoming deadlines and overdue tasks{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div class="filter-bar" role="tablist" aria-label="Filter notifications">
+        <a
+            href="{{ url_for('notifications.index', filter='all') }}"
+            class="filter-pill {% if active_filter == 'all' %}active{% endif %}"
+            role="tab"
+        >
+            <span>All</span>
+        </a>
+        <a
+            href="{{ url_for('notifications.index', filter='unread') }}"
+            class="filter-pill {% if active_filter == 'unread' %}active{% endif %}"
+            role="tab"
+        >
+            <span>Unread</span>
+            <span class="filter-count">{{ unread_count }}</span>
+        </a>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+        {% if unread_count > 0 %}
+            <form method="POST" action="{{ url_for('notifications.mark_all_read') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="next" value="{{ request.full_path }}">
+                <button type="submit" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-check2-all me-1"></i> Mark All Read
+                </button>
+            </form>
+        {% endif %}
+        <a href="{{ url_for('notifications.settings') }}" class="btn btn-primary btn-sm">
+            <i class="bi bi-gear me-1"></i> Preferences
+        </a>
+    </div>
+</div>
+
+{% if not settings.in_app_enabled %}
+    <div class="alert alert-warning d-flex align-items-center gap-2 mb-4" role="status">
+        <i class="bi bi-bell-slash"></i>
+        <span>
+            In-app notifications are currently turned off.
+            <a href="{{ url_for('notifications.settings') }}" class="alert-link">Enable them in Settings</a>
+            to see new reminders in your header bell.
+        </span>
+    </div>
+{% endif %}
+
+{% if notifications %}
+    <div class="card task-table-card">
+        <div class="list-group list-group-flush">
+            {% for item in notifications %}
+                <div class="list-group-item notif-center-row {% if not item.is_read %}is-unread{% endif %} p-3 px-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                        <div class="min-w-0 flex-grow-1">
+                            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                {% if item.notification_type == 'Overdue Task' %}
+                                    <span class="badge badge-priority-high">Overdue Task</span>
+                                {% elif item.notification_type == 'Upcoming Deadline' %}
+                                    <span class="badge badge-priority-medium">Upcoming Deadline</span>
+                                {% elif item.notification_type == 'Task Reminder' %}
+                                    <span class="badge badge-status-progress">Task Reminder</span>
+                                {% else %}
+                                    <span class="badge badge-status-pending">System</span>
+                                {% endif %}
+
+                                {% if not item.is_read %}
+                                    <span class="badge badge-lime-soft">Unread</span>
+                                {% endif %}
+
+                                <span class="x-small text-muted">
+                                    {{ item.created_at.strftime('%b %d, %Y · %I:%M %p') }} UTC
+                                </span>
+                            </div>
+
+                            <a
+                                href="{{ url_for('notifications.open_notification', notification_id=item.id) }}"
+                                class="notif-center-title text-decoration-none d-block"
+                            >
+                                {{ item.title }}
+                            </a>
+                            <p class="small text-muted mb-0 mt-1">{{ item.message }}</p>
+                        </div>
+
+                        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                            {% if item.task_id %}
+                                <a
+                                    href="{{ url_for('notifications.open_notification', notification_id=item.id) }}"
+                                    class="btn btn-sm btn-outline-secondary"
+                                >
+                                    Open Task
+                                </a>
+                            {% endif %}
+                            {% if not item.is_read %}
+                                <form method="POST" action="{{ url_for('notifications.mark_read', notification_id=item.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="next" value="{{ request.full_path }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-primary" title="Mark as read">
+                                        <i class="bi bi-check2"></i> Read
+                                    </button>
+                                </form>
+                            {% endif %}
+                            <form method="POST" action="{{ url_for('notifications.delete', notification_id=item.id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="next" value="{{ request.full_path }}">
+                                <button
+                                    type="submit"
+                                    class="btn btn-sm btn-outline-danger"
+                                    aria-label="Delete notification"
+                                    title="Delete"
+                                >
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+{% else %}
+    <div class="card">
+        <div class="card-body text-center py-5 px-3">
+            <div class="empty-icon mx-auto mb-3">
+                <i class="bi bi-bell-slash"></i>
+            </div>
+            {% if active_filter == 'unread' %}
+                <h2 class="h5 fw-bold mb-2">No unread notifications</h2>
+                <p class="text-muted mb-4">You're completely caught up.</p>
+                <a href="{{ url_for('notifications.index') }}" class="btn btn-outline-secondary">
+                    Show All Notifications
+                </a>
+            {% else %}
+                <h2 class="h5 fw-bold mb-2">No notifications yet</h2>
+                <p class="text-muted mb-0">
+                    Upcoming deadline and overdue task reminders will appear here automatically.
+                </p>
+            {% endif %}
+        </div>
+    </div>
+{% endif %}
+{% endblock %}

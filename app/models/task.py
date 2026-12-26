@@ -78,6 +78,13 @@ class Task(db.Model):
         cascade="all, delete-orphan",
     )
 
+    # One Task can generate multiple Notifications (SET NULL on task delete keeps history).
+    notifications = db.relationship(
+        "Notification",
+        back_populates="task",
+        passive_deletes=True,
+    )
+
     @property
     def is_overdue(self) -> bool:
         """Return True when the deadline has passed and the task is not completed."""

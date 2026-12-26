@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+
+{% block title %}Settings · TaskFlow{% endblock %}
+{% block header_title %}Settings{% endblock %}
+{% block header_subtitle %}Manage your in-app, desktop, and deadline reminder preferences{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-body p-4">
+                <h2 class="h5 fw-bold mb-1">Notification Preferences</h2>
+                <p class="text-muted small mb-4">
+                    Changes save to your account and immediately control how reminders are generated.
+                </p>
+
+                <form method="POST" action="{{ url_for('notifications.settings') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <div class="setting-row">
+                        <div>
+                            <label class="form-check-label fw-semibold d-block" for="in_app_enabled">
+                                In-App Notifications
+                            </label>
+                            <div class="small text-muted">
+                                Show reminders in the header bell dropdown and Notification Center.
+                            </div>
+                        </div>
+                        <div class="form-check form-switch mb-0">
+                            <input
+                                class="form-check-input tf-switch"
+                                type="checkbox"
+                                role="switch"
+                                id="in_app_enabled"
+                                name="in_app_enabled"
+                                {% if settings.in_app_enabled %}checked{% endif %}
+                            >
+                        </div>
+                    </div>
+
+                    <div class="setting-row">
+                        <div>
+                            <label class="form-check-label fw-semibold d-block" for="desktop_enabled">
+                                Browser Desktop Notifications
+                            </label>
+                            <div class="small text-muted">
+                                Show OS alerts while TaskFlow is open (including background tabs).
+                            </div>
+                        </div>
+                        <div class="form-check form-switch mb-0">
+                            <input
+                                class="form-check-input tf-switch"
+                                type="checkbox"
+                                role="switch"
+                                id="desktop_enabled"
+                                name="desktop_enabled"
+                                {% if settings.desktop_enabled %}checked{% endif %}
+                            >
+                        </div>
+                    </div>
+
+                    <div class="setting-row">
+                        <div>
+                            <label class="form-check-label fw-semibold d-block" for="upcoming_deadline_enabled">
+                                Upcoming Deadline Reminders
+                            </label>
+                            <div class="small text-muted">
+                                Alert you before a non-completed task reaches its deadline.
+                            </div>
+                        </div>
+                        <div class="form-check form-switch mb-0">
+                            <input
+                                class="form-check-input tf-switch"
+                                type="checkbox"
+                                role="switch"
+                                id="upcoming_deadline_enabled"
+                                name="upcoming_deadline_enabled"
+                                {% if settings.upcoming_deadline_enabled %}checked{% endif %}
+                            >
+                        </div>
+                    </div>
+
+                    <div class="setting-row">
+                        <div>
+                            <label class="form-check-label fw-semibold d-block" for="overdue_reminder_enabled">
+                                Overdue Task Reminders
+                            </label>
+                            <div class="small text-muted">
+                                Send a reminder once if an unfinished task passes its deadline.
+                            </div>
+                        </div>
+                        <div class="form-check form-switch mb-0">
+                            <input
+                                class="form-check-input tf-switch"
+                                type="checkbox"
+                                role="switch"
+                                id="overdue_reminder_enabled"
+                                name="overdue_reminder_enabled"
+                                {% if settings.overdue_reminder_enabled %}checked{% endif %}
+                            >
+                        </div>
+                    </div>
+
+                    <div class="pt-3 pb-4">
+                        <label for="reminder_minutes_before" class="form-label fw-semibold">
+                            Remind me before a deadline
+                        </label>
+                        <select
+                            class="form-select"
+                            id="reminder_minutes_before"
+                            name="reminder_minutes_before"
+                            style="max-width: 280px;"
+                        >
+                            {% set labels = {
+                                5: '5 minutes before',
+                                10: '10 minutes before',
+                                15: '15 minutes before',
+                                30: '30 minutes before (Default)',
+                                60: '1 hour before',
+                                120: '2 hours before',
+                                1440: '1 day before',
+                            } %}
+                            {% for minutes in interval_choices %}
+                                <option
+                                    value="{{ minutes }}"
+                                    {% if settings.reminder_minutes_before == minutes %}selected{% endif %}
+                                >
+                                    {{ labels.get(minutes, minutes ~ ' minutes before') }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">
+                            TaskFlow sends each reminder only once per task deadline to prevent spam.
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary px-4">
+                        <i class="bi bi-check-lg me-1"></i> Save Preferences
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <!-- Browser Permission Control Card -->
+        <div class="card mb-3">
+            <div class="card-body p-4">
+                <h2 class="h6 fw-bold mb-2">
+                    <i class="bi bi-window-desktop me-1"></i> Browser Permission
+                </h2>
+                <p class="small text-muted mb-3">
+                    We ask permission only when you click the button below so TaskFlow can display
+                    deadline alerts on your desktop when this site is open.
+                </p>
+
+                <div class="mb-3">
+                    <span class="small text-muted d-block mb-1">Current browser status:</span>
+                    <span id="desktopPermissionBadge" class="badge badge-status-pending">
+                        Checking browser...
+                    </span>
+                </div>
+
+                <button
+                    type="button"
+                    id="requestDesktopPermissionBtn"
+                    class="btn btn-outline-secondary btn-sm w-100"
+                >
+                    <i class="bi bi-bell me-1"></i> Enable Desktop Notifications
+                </button>
+                <p id="desktopPermissionHelp" class="x-small text-muted mt-2 mb-0"></p>
+
+                <hr class="my-3">
+                <p class="x-small text-muted mb-0">
+                    <strong>Note:</strong> Browser notifications work while TaskFlow is open
+                    (including background tabs). Alerts while the browser is completely closed
+                    require Web Push with a Service Worker, which can be added in a future upgrade.
+                </p>
+            </div>
+        </div>
+
+        <!-- Account Summary -->
+        <div class="card">
+            <div class="card-body p-4">
+                <h2 class="h6 fw-bold mb-2">Account</h2>
+                <div class="small text-muted mb-1">Username</div>
+                <div class="fw-semibold mb-2">{{ current_user.username }}</div>
+                <div class="small text-muted mb-1">Email</div>
+                <div class="fw-medium text-break">{{ current_user.email }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

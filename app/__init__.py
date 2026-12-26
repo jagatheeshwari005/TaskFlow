@@ -67,7 +67,13 @@ def create_app(config_class=Config):
     csrf.init_app(app)
 
     # Import models so SQLAlchemy registers tables and Flask-Login user loader
-    from app.models import Task, User, WorkSession  # noqa: F401
+    from app.models import (  # noqa: F401
+        Notification,
+        NotificationSettings,
+        Task,
+        User,
+        WorkSession,
+    )
 
     @login_manager.user_loader
     def load_user(user_id):
@@ -79,27 +85,46 @@ def create_app(config_class=Config):
         except (TypeError, ValueError):
             return None
 
-    # Expose whether the logged-in user has an active focus session for the sidebar badge.
+    # Expose active focus session and header notification bell data to base.html.
     @app.context_processor
     def inject_sidebar_state():
         from flask_login import current_user
 
         if current_user.is_authenticated:
             from app.services.focus_service import get_active_session_for_user
+            from app.services.notification_service import get_header_notification_context
 
-            return {"sidebar_active_focus": get_active_session_for_user(current_user.id)}
-        return {"sidebar_active_focus": None}
+            ctx = {"sidebar_active_focus": get_active_session_for_user(current_user.id)}
+            ctx.update(get_header_notification_context(current_user.id))
+            return ctx
+        return {
+            "sidebar_active_focus": None,
+            "header_unread_count": 0,
+            "header_notifications": [],
+            "notification_settings": None,
+        }
 
     # Register route blueprints
     from app.routes.auth import auth_bp
     from app.routes.focus import focus_bp
     from app.routes.main import main_bp
+    from app.routes.notifications import notifications_bp
     from app.routes.tasks import tasks_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(main_bp)
     app.register_blueprint(tasks_bp)
     app.register_blueprint(focus_bp)
+    app.register_blueprint(notifications_bp)
+
+    # CLI command so production cron / Task Scheduler can run reminders out-of-band.
+    @app.cli.command("run-reminders")
+    def run_reminders_command():
+        """Scan active tasks and create due upcoming/overdue deadline notifications."""
+        from app.services.notification_service import generate_deadline_reminders
+
+        created = generate_deadline_reminders()
+        print(f"Created {created} notification(s).")
 
     # Safely create any missing tables and migrate new columns without deleting data.
     with app.app_context():

@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 
 {% block title %}Add Task · TaskFlow{% endblock %}
+{% block header_title %}Add New Task{% endblock %}
+{% block header_subtitle %}Create a task in your private workspace{% endblock %}
 
 {% block content %}
-<div class="mb-4">
+<div class="mb-3">
     <a href="{{ url_for('tasks.list_tasks') }}" class="text-decoration-none small text-muted">
-        <i class="bi bi-arrow-left me-1"></i> Back to Tasks
+        <i class="bi bi-arrow-left me-1"></i> Back to My Tasks
     </a>
-    <h1 class="page-title mt-2 mb-1">Add New Task</h1>
-    <p class="page-subtitle mb-0">Fill in the details below to add a task to your private workspace.</p>
 </div>
 
 <div class="card form-card">

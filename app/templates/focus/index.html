@@ -1,17 +1,13 @@
 {% extends "base.html" %}
 
 {% block title %}Focus Mode · TaskFlow{% endblock %}
+{% block header_title %}Focus Session{% endblock %}
+{% block header_subtitle %}Stay focused and track your real work time{% endblock %}
 
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
-    <div>
-        <h1 class="page-title mb-1">Focus Mode</h1>
-        <p class="page-subtitle mb-0">
-            Concentrate on one task at a time. Actual time is tracked safely using server timestamps.
-        </p>
-    </div>
+<div class="d-flex justify-content-end mb-3">
     <a href="{{ url_for('tasks.list_tasks') }}" class="btn btn-outline-secondary btn-sm">
-        <i class="bi bi-arrow-left me-1"></i> Back to Tasks
+        <i class="bi bi-arrow-left me-1"></i> Back to My Tasks
     </a>
 </div>
 
